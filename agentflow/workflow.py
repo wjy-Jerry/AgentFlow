@@ -1,3 +1,4 @@
+import re
 from typing import TypedDict
 
 import psycopg
@@ -28,7 +29,7 @@ class State(TypedDict, total=False):
     verified: bool
 
 
-def build(source: Source, checkpointer):
+def build(source: Source, checkpointer, registered_schemas: set[str]):
     def classify(state: State) -> dict:
         return {"classification": "Read-only commerce analysis", "attempts": 0, "tokens": 0}
 
@@ -36,6 +37,11 @@ def build(source: Source, checkpointer):
         return {"catalog": warehouse.catalog(source)}
 
     def link(state: State) -> dict:
+        for schema in registered_schemas - {source.schema}:
+            name = re.escape(schema)
+            pattern = rf"\b{name}(?:\s*\.\s*\w|\s+schema\b)|\bschema\s+[\x22\x27\x60]?{name}\b"
+            if re.search(pattern, state["question"], re.IGNORECASE):
+                return {"error_code": "source_scope", "feedback": "The requested schema is outside this workspace."}
         return {"linked": warehouse.retrieve(state["question"], state["catalog"])}
 
     def draft(state: State) -> dict:
@@ -125,7 +131,7 @@ def build(source: Source, checkpointer):
     for node in ("classify", "discover"):
         graph.add_edge(START, node)
     graph.add_edge(["classify", "discover"], "link")
-    graph.add_edge("link", "draft")
+    graph.add_conditional_edges("link", lambda s: END if s.get("error_code") == "source_scope" else "draft", [END, "draft"])
     graph.add_conditional_edges("draft", lambda s: "clarify" if s["clarification"] or not s["sql"] else "validate", ["clarify", "validate"])
     graph.add_conditional_edges("clarify", lambda s: END if s.get("cancelled") else "link", [END, "link"])
     graph.add_conditional_edges("validate", after_validation, ["draft", "review", "query", END])

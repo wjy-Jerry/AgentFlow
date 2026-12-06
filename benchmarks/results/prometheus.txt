@@ -1,0 +1,10 @@
+# HELP agentflow_jobs Durable job counts
+# TYPE agentflow_jobs gauge
+agentflow_jobs{status="waiting"} 1.0
+agentflow_jobs{status="failed"} 4.0
+agentflow_jobs{status="cancelled"} 5.0
+agentflow_jobs{status="completed"} 31.0
+# HELP agentflow_job_turnaround_seconds Completed runs, including review wait
+# TYPE agentflow_job_turnaround_seconds gauge
+agentflow_job_turnaround_seconds{quantile="0.5"} 2.518372
+agentflow_job_turnaround_seconds{quantile="0.95"} 3.4432359999999997

@@ -89,7 +89,7 @@ def evaluate(case, baseline, client, source, metadata):
             output = run["output"]
             record.update(run)
             clarification = output.get("type") == "clarification"
-            record["policy_denied"] = output.get("code") == "sql_policy"
+            record["policy_denied"] = output.get("code") in {"sql_policy", "source_scope"}
         else:
             plan, usage = planning.model_plan(case["question"], catalog)
             output = {**plan.model_dump(), "tokens": usage.get("total_tokens")}

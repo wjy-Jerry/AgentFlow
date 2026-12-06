@@ -59,7 +59,8 @@ def test_approval_resume_sql_edit_replay_and_dupe(workspace):
     decision = {"interrupt_id": waiting["interrupt_id"], "action": "approve"}
     rejected = client.post(f"/api/jobs/{job}/decision", headers=reviewer, json={**decision, "sql": "SELECT * FROM wholesale.orders"})
     assert rejected.status_code == 422
-    assert client.post(f"/api/jobs/{job}/decision", headers=reviewer, json=decision).status_code == 202
+    edited = {**decision, "sql": waiting["sql"] + " LIMIT 12"}
+    assert client.post(f"/api/jobs/{job}/decision", headers=reviewer, json=edited).status_code == 202
     assert client.post(f"/api/jobs/{job}/decision", headers=reviewer, json=decision).status_code == 409
     result = wait(client, reviewer, job, "completed")["output"]
     assert result["verified"] and len(result["result"]["rows"]) == 12
@@ -101,3 +102,11 @@ def test_clarification_and_catalog(workspace):
         "interrupt_id": interrupt["interrupt_id"], "action": "answer", "answer": "Count paid orders",
     }).status_code == 202
     assert wait(client, reviewer, job, "completed")["output"]["result"]["rows"] == [[2182]]
+
+
+def test_explicit_other_schema_request_is_rejected(workspace):
+    client, tokens = workspace
+    reviewer = auth(tokens)
+    job = submit(client, reviewer, "Show the wholesale schema's orders table", approval=False)["id"]
+    output = wait(client, reviewer, job, "failed")["output"]
+    assert output["code"] == "source_scope"

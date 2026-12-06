@@ -97,7 +97,7 @@ def history(user: User):
     where, params = store.visible(user)
     with store.connect() as conn:
         return conn.execute(
-            f"""SELECT id,question,status,mode,owner_id,created_at,updated_at
+            f"""SELECT id,question,status,mode,owner_id,created_at,updated_at,output->>'type' AS waiting_type
             FROM jobs WHERE {where} ORDER BY created_at DESC,id DESC LIMIT 100""", params,
         ).fetchall()
 
@@ -162,6 +162,31 @@ def decide(job_id: UUID, body: Decision, user: User):
                      (Jsonb(body.model_dump()), job_id))
         store.event(conn, job_id, "decision", {"actor": user.user, "action": body.action,
                                               "interrupt_id": body.interrupt_id, "edited": body.sql is not None})
+    publish(job_id)
+    return {"status": "queued"}
+
+
+@app.post("/api/jobs/{job_id}/pause")
+def pause(job_id: UUID, user: User):
+    with store.connect() as conn:
+        job = job_for(conn, user, job_id, lock=True)
+        if job["status"] not in {"queued", "running"}:
+            raise HTTPException(409, "Only a queued or running workflow can be paused.")
+        output = {"type": "paused", "message": "The run is paused. Resume to continue from its checkpoint."}
+        conn.execute("UPDATE jobs SET status='waiting', output=%s, updated_at=now() WHERE id=%s",
+                     (Jsonb(output), job_id))
+        store.event(conn, job_id, "paused", {"actor": user.user})
+    return {"status": "waiting"}
+
+
+@app.post("/api/jobs/{job_id}/resume", status_code=202)
+def unpause(job_id: UUID, user: User):
+    with store.connect() as conn:
+        job = job_for(conn, user, job_id, lock=True)
+        if job["status"] != "waiting" or (job["output"] or {}).get("type") != "paused":
+            raise HTTPException(409, "Only a manually paused workflow can be resumed here.")
+        conn.execute("UPDATE jobs SET status='queued', output=NULL, updated_at=now() WHERE id=%s", (job_id,))
+        store.event(conn, job_id, "resumed", {"actor": user.user})
     publish(job_id)
     return {"status": "queued"}
 

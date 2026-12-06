@@ -159,11 +159,13 @@ function App() {
       openRun(data.id);
     } catch (reason) { fail(reason); } finally { setBusy(false); }
   }
-  async function act(action: 'approve' | 'reject' | 'answer' | 'cancel') {
+  async function act(action: 'approve' | 'reject' | 'answer' | 'cancel' | 'pause' | 'resume') {
     if (!job || busy) return;
     setBusy(true); setError('');
     try {
-      if (action === 'cancel') await api(token, '/api/jobs/' + job.id + '/cancel', { method: 'POST' });
+      if (action === 'cancel' || action === 'pause' || action === 'resume') {
+        await api(token, '/api/jobs/' + job.id + '/' + action, { method: 'POST' });
+      }
       else await api(token, '/api/jobs/' + job.id + '/decision', { method: 'POST', body: JSON.stringify({
         action, interrupt_id: job.output?.interrupt_id,
         ...(action === 'approve' && edited !== pendingSql ? { sql: edited } : {}),
@@ -192,7 +194,7 @@ function App() {
   const sqlText = job?.output?.sql || [...events].reverse().find(event => event.payload.sql)?.payload.sql;
   const lastNode = [...events].reverse().find(event => event.kind === 'node')?.payload.node;
   const status = job?.status;
-  const historyRows = page === 'Approvals' ? history.filter(item => item.status === 'waiting') : history;
+  const historyRows = page === 'Approvals' ? history.filter(item => item.status === 'waiting' && item.waiting_type !== 'paused') : history;
   return <div className="app">
     <aside className="rail"><Brand/><div className="rail-label">Workspace</div>
       <nav>{pages.map(({ name, icon: Icon }) => <button key={name} className={page === name ? 'active' : ''} onClick={() => {setPage(name); setError('');}}>
@@ -219,7 +221,7 @@ function App() {
               </form>
               <div className="prompts">{me.prompts.map(prompt => <button key={prompt} onClick={() => setQuestion(prompt)}><ArrowUpRight size={14}/>{prompt}</button>)}</div>
             </section>
-            {status === 'waiting' && job?.output && <section className="card review">
+            {status === 'waiting' && job?.output && job.output.type !== 'paused' && <section className="card review">
               <h2>{job.output.type === 'approval' ? 'Review SQL before execution' : 'Clarification needed'}</h2>
               {job.output.type === 'approval' ? <>
                 <p>{job.output.metric}</p><textarea className="code-area" aria-label="SQL to approve" value={edited} readOnly={me.role !== 'approver'} onChange={event => setEdited(event.target.value)}/>
@@ -237,12 +239,14 @@ function App() {
             {job?.output?.message && <div className="card notice" role="status"><CircleAlert size={17}/>{job.output.message}</div>}
             {!job && <section className="card empty"><span className="tile"><BarChart3 size={22}/></span><h2>Analysis results</h2><p>Run a question to see PostgreSQL results, a chart and the report here.</p></section>}
           </div>
-          <div className="side-column"><section className="card workflow"><div className="card-head"><div className="card-title"><span className="tile"><GitBranch size={18}/></span><div><h2>Workflow</h2><p>{job ? job.id.slice(0, 8) : 'Ready to run'}</p></div></div>{status && <span className={'status ' + status}>{status}</span>}</div>
+          <div className="side-column"><section className="card workflow"><div className="card-head"><div className="card-title"><span className="tile"><GitBranch size={18}/></span><div><h2>Workflow</h2><p>{job ? job.id.slice(0, 8) : 'Ready to run'}</p></div></div>{status && <span className={'status ' + status}>{job?.output?.type === 'paused' ? 'paused' : status}</span>}</div>
             <ol className="steps">{pipeline.map(([label, ...nodes], index) => {
               const done = nodes.some(node => events.some(event => event.payload.node === node));
-              const pending = status === 'waiting' && nodes.includes('review');
+              const pending = status === 'waiting' && job?.output?.type !== 'paused' && nodes.includes('review');
               return <li key={label} className={pending ? 'pending' : done ? 'done' : ''}><span>{done && !pending ? <Check size={14}/> : index + 1}</span><div>{label}<small>{pending ? 'Waiting for input' : done ? 'Complete' : 'Pending'}</small></div></li>;
             })}</ol>
+            {(status === 'queued' || status === 'running') && <button className="secondary cancel" disabled={busy} onClick={() => void act('pause')}>Pause run</button>}
+            {status === 'waiting' && job?.output?.type === 'paused' && <button className="primary cancel" disabled={busy} onClick={() => void act('resume')}>Resume run</button>}
             {job && status && !terminal.includes(status) && <button className="secondary cancel" disabled={busy} onClick={() => void act('cancel')}>Cancel run</button>}
           </section>
           <section className="card inspector"><div className="inspector-tabs"><button className={tab === 'activity' ? 'current' : ''} onClick={() => setTab('activity')}>Activity</button><button className={tab === 'sql' ? 'current' : ''} onClick={() => setTab('sql')}>SQL</button></div>

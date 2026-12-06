@@ -1,0 +1,41 @@
+[
+  {
+    "case": "worker_terminated_after_link_checkpoint",
+    "run_id": "f024c2bc-8ba7-4761-b126-930d6df87b0a",
+    "checkpoint_event_id": 595,
+    "recovery_ms": 23873.61,
+    "running_transitions": 2,
+    "completed_events": 1,
+    "paid_orders": 2182
+  },
+  {
+    "case": "pause_resumption_and_duplicate_delivery",
+    "run_id": "96ff5bb6-637a-43d5-89e9-918bbef7f3e3",
+    "task_duplicates_injected": 3,
+    "query_events": 1,
+    "completed_events": 1
+  },
+  {
+    "case": "redis_shutdown_before_enqueue",
+    "run_id": "93d39fce-e5d6-48dc-8ba1-76a883e6e917",
+    "unavailable_health_http": 503,
+    "recovery_ms": 16510.97,
+    "paid_orders": 2182
+  },
+  {
+    "case": "postgres_restart_with_inflight_and_approval_waiting",
+    "recovery_ms": 10064.98,
+    "runs_recovered": 2,
+    "model_run": "fd5e038c-aba1-4694-a9a1-9b7b7cca2047",
+    "approval_run": "04758ec3-0ccf-46d9-9066-ef596acd1318",
+    "approval_id_preserved": true,
+    "unavailable_health_http": 503
+  },
+  {
+    "case": "admission_backpressure",
+    "queued": 30,
+    "next_request_http": 429,
+    "after_release_run": "91132e71-2dac-4494-a572-e801a446d324",
+    "after_release_completed": true
+  }
+]

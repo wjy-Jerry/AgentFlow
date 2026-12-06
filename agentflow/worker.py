@@ -57,7 +57,7 @@ def run_graph(job, source):
     job_id = job["id"]
     config = {"configurable": {"thread_id": str(job_id)}, "recursion_limit": 25}
     with PostgresSaver.from_conn_string(state_dsn()) as saver:
-        graph = build(source, saver)
+        graph = build(source, saver, {item.schema for item in sources().values()})
         before = graph.get_state(config)
         decision = job["decision"]
         if before.interrupts:
@@ -82,7 +82,7 @@ def run_graph(job, source):
                         if node.startswith("__"):
                             continue
                         details = {key: output[key] for key in ("attempts", "tokens", "sql", "error_code") if output.get(key)}
-                        if node == "link":
+                        if "linked" in output:
                             details["tables"] = [table["name"] for table in output["linked"]["tables"]]
                         store.event(conn, job_id, "node", {"node": node, **details})
         after = graph.get_state(config)

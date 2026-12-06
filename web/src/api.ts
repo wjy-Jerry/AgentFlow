@@ -2,10 +2,10 @@ export type Me = { tenant: string; role: string; user: string; source: string; m
 export type Status = 'queued' | 'running' | 'waiting' | 'completed' | 'failed' | 'cancelled';
 export type Result = { columns: string[]; rows: (string | number | boolean | null)[][]; numeric: number[]; elapsed_ms: number; truncated: boolean };
 export type Output = {
-  type?: 'approval' | 'clarification'; question?: string; interrupt_id?: string; message?: string;
+  type?: 'approval' | 'clarification' | 'paused'; question?: string; interrupt_id?: string; message?: string;
   sql?: string; metric?: string; result?: Result; report?: string; tokens?: number; verified?: boolean;
 };
-export type Job = { id: string; question: string; mode: string; owner_id: string; status: Status; output?: Output; created_at: string };
+export type Job = { id: string; question: string; mode: string; waiting_type?: Output["type"]; owner_id: string; status: Status; output?: Output; created_at: string };
 export type RunEvent = { id: number; kind: string; created_at: string; payload: { node?: string; sql?: string; tables?: string[]; action?: string; actor?: string; error_code?: string } };
 export type Catalog = {
   source: string; schema: string; metrics: Record<string, string>;

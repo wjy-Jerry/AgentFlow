@@ -2,6 +2,8 @@
 
 AgentFlow is a PostgreSQL data analysis workbench. Ask a commerce question, review the generated SQL, run it under a tenant-scoped read-only role, and inspect the result, report and workflow history. A guided mode uses a small set of built-in queries against real data. Model mode uses a configurable OpenAI-compatible endpoint.
 
+![Completed monthly analysis, with a chart, report and workflow audit trail](docs/media/workbench.png)
+
 ## Quick start
 
 Requires Python 3.13 and Docker Compose v2.
@@ -74,7 +76,7 @@ flowchart TD
     E --> F
 ```
 
-The graph separates metadata and task classification, lexical schema linking, model decisions, authorization, SQL execution and deterministic delivery. A second draft can see SQL feedback and the full allowed catalog. SQL approval uses the active interrupt ID. Edited approval SQL is validated twice. Cancelling a run suppresses checkpoint-driven delivery at the next node boundary. A query already in progress can run until its statement timeout.
+The graph separates metadata and task classification, lexical schema linking, model decisions, authorization, SQL execution and deterministic delivery. A second draft can see SQL feedback and the full allowed catalog. SQL approval uses the active interrupt ID. Edited approval SQL is validated twice. Pausing a run stops progression at a node boundary and keeps its checkpoint available. Cancelling suppresses final delivery. A query already in progress can run until its statement timeout.
 
 PostgreSQL atomically persists request admission and audit events. An idempotency key is scoped to tenant and submitter. Celery delivery is at least once. A periodic reconciliation task republishes stale eligible jobs, and a PostgreSQL advisory lock prevents simultaneous processing under healthy database connectivity. Recovery can repeat a model call or read-only query when a process stops before its checkpoint. There is no exactly-once guarantee for external calls.
 
