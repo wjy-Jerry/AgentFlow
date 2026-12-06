@@ -1,0 +1,73 @@
+name: agentflow
+x-app: &app
+  image: agentflow/local:0.1.0
+  build: .
+  environment: &app-env
+    AF_STATE_DSN: ${AF_STATE_DSN:?}
+    AF_IDENTITIES: ${AF_IDENTITIES:?}
+    AF_SOURCES: ${AF_SOURCES:?}
+    AF_REDIS_URL: redis://redis:6379/0
+    AF_MODEL_URL: ${AF_MODEL_URL:-}
+    AF_MODEL_NAME: ${AF_MODEL_NAME:-}
+    AF_MODEL_KEY: ${AF_MODEL_KEY:-}
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${AF_ADMIN_PASSWORD:?Run python scripts/make_env.py first}
+      AF_STATE_PASSWORD: ${AF_STATE_PASSWORD:?}
+      AF_RETAIL_PASSWORD: ${AF_RETAIL_PASSWORD:?}
+      AF_WHOLESALE_PASSWORD: ${AF_WHOLESALE_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./db/bootstrap.sh:/docker-entrypoint-initdb.d/010-agentflow.sh:ro
+      - ./db:/agentflow-db:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 35
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  migrate:
+    <<: *app
+    command: ["python", "-m", "agentflow.worker"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:${AF_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz',timeout=3)"]
+      interval: 4s
+      timeout: 4s
+      retries: 20
+  worker:
+    <<: *app
+    command: ["celery", "-A", "agentflow.worker:celery", "worker", "--concurrency=2", "--loglevel=INFO"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  beat:
+    <<: *app
+    command: ["celery", "-A", "agentflow.worker:celery", "beat", "--schedule=/tmp/agentflow-beat", "--loglevel=INFO"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+volumes:
+  postgres:
+  redis:
