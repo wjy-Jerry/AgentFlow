@@ -19,7 +19,9 @@ def settings(pg_host, pg_port, redis_url):
     values["AF_REDIS_URL"] = redis_url
     values["AF_IDENTITIES"] = json.dumps(identities, separators=(",", ":"))
     values["AF_SOURCES"] = json.dumps([
-        {"tenant": tenant, "name": tenant.title() + " commerce", "schema": tenant,
+        {"tenant": tenant, "name": tenant.title() + " commerce", "schema": tenant, "commerce": True,
+         "value_columns": {"orders": ["status"], "customers": ["region", "segment"],
+                           "products": ["category"], "commerce_events": ["stage", "channel"]},
          "dsn": f"postgresql://af_{tenant}:{passwords[tenant.upper()]}@{pg_host}:{pg_port}/agentflow_warehouse"}
         for tenant in ("retail", "wholesale")
     ], separators=(",", ":"))

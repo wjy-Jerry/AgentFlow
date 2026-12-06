@@ -1,0 +1,75 @@
+[
+  {
+    "id": "biz-three-way",
+    "family": "join",
+    "question": "List category and the number of distinct paid orders containing that category in June 2025. Use the original order headers and lines.",
+    "sql": "SELECT p.category, COUNT(DISTINCT o.id) FROM orders o JOIN order_items i ON i.order_id=o.id JOIN products p ON p.id=i.product_id WHERE o.status='paid' AND o.ordered_on >= DATE '2025-06-01' AND o.ordered_on < DATE '2025-07-01' GROUP BY 1"
+  },
+  {
+    "id": "biz-cte",
+    "family": "cte",
+    "question": "Use a CTE to calculate total paid historical revenue per customer in 2024. Return the number of customers whose total exceeded 3000 USD, one value only.",
+    "sql": "WITH totals AS (SELECT customer_id,SUM(revenue_usd) AS amount FROM sales_history WHERE status='paid' AND ordered_on>=DATE '2024-01-01' AND ordered_on<DATE '2025-01-01' GROUP BY customer_id) SELECT COUNT(*) FROM totals WHERE amount>3000"
+  },
+  {
+    "id": "biz-window",
+    "family": "window",
+    "question": "For every supplier, return supplier ID and dense rank by total on-hand inventory descending across its products. Include all suppliers.",
+    "sql": "SELECT p.supplier_id,DENSE_RANK() OVER (ORDER BY SUM(i.on_hand) DESC) FROM products p JOIN inventory i ON i.product_id=p.id GROUP BY p.supplier_id"
+  },
+  {
+    "id": "biz-time-series",
+    "family": "time series",
+    "question": "List the calendar quarter number and number of cancelled orders per quarter from the original order headers in 2025. Sort quarter ascending.",
+    "ordered": true,
+    "sql": "SELECT EXTRACT(QUARTER FROM ordered_on),COUNT(*) FROM orders WHERE status='cancelled' GROUP BY 1 ORDER BY 1"
+  },
+  {
+    "id": "biz-yoy",
+    "family": "year over year",
+    "question": "Using paid historical orders, calculate February 2025 paid revenue growth over February 2024 as a percentage, rounded to two decimals. Return only that percentage.",
+    "sql": "WITH totals AS (SELECT SUM(CASE WHEN EXTRACT(YEAR FROM ordered_on)=2025 THEN revenue_usd ELSE 0 END) AS current_amount,SUM(CASE WHEN EXTRACT(YEAR FROM ordered_on)=2024 THEN revenue_usd ELSE 0 END) AS previous_amount FROM sales_history WHERE status='paid' AND EXTRACT(MONTH FROM ordered_on)=2) SELECT ROUND(100*(current_amount-previous_amount)/NULLIF(previous_amount,0),2) FROM totals"
+  },
+  {
+    "id": "biz-mom",
+    "family": "month over month",
+    "question": "Return the absolute increase in paid historical revenue from April 2025 to May 2025 in USD. Use May revenue minus April revenue, a single number.",
+    "sql": "SELECT SUM(CASE WHEN ordered_on>=DATE '2025-05-01' AND ordered_on<DATE '2025-06-01' THEN revenue_usd WHEN ordered_on>=DATE '2025-04-01' AND ordered_on<DATE '2025-05-01' THEN -revenue_usd ELSE 0 END) FROM sales_history WHERE status='paid'"
+  },
+  {
+    "id": "biz-retention",
+    "family": "cohort retention",
+    "question": "For customers whose first ever paid historical order was in January 2024, return cohort size and number with a paid historical order in February 2024. Count a customer once in each column.",
+    "sql": "WITH cohort AS (SELECT customer_id FROM sales_history WHERE status='paid' GROUP BY customer_id HAVING MIN(ordered_on)>=DATE '2024-01-01' AND MIN(ordered_on)<DATE '2024-02-01'), retained AS (SELECT DISTINCT customer_id FROM sales_history WHERE status='paid' AND ordered_on>=DATE '2024-02-01' AND ordered_on<DATE '2024-03-01') SELECT COUNT(*),COUNT(retained.customer_id) FROM cohort LEFT JOIN retained USING(customer_id)"
+  },
+  {
+    "id": "biz-funnel",
+    "family": "conversion",
+    "question": "For March 2025, return the distinct-session count at each commerce funnel stage as one row with columns view, cart, purchase, in that order.",
+    "sql": "SELECT COUNT(DISTINCT session_id) FILTER(WHERE stage='view'),COUNT(DISTINCT session_id) FILTER(WHERE stage='cart'),COUNT(DISTINCT session_id) FILTER(WHERE stage='purchase') FROM commerce_events WHERE occurred_on>=DATE '2025-03-01' AND occurred_on<DATE '2025-04-01'"
+  },
+  {
+    "id": "biz-inventory",
+    "family": "inventory",
+    "question": "For each product category, return category and sum of units required to reach the reorder point, counting below-threshold products only.",
+    "sql": "SELECT p.category,SUM(i.reorder_point-i.on_hand) FROM products p JOIN inventory i ON p.id=i.product_id WHERE i.on_hand<i.reorder_point GROUP BY 1"
+  },
+  {
+    "id": "biz-multistep-report",
+    "family": "multi-stage report",
+    "question": "Find the largest total paid historical revenue by customer segment for calendar 2024. Return the segment and dollar total. Break ties alphabetically by segment, then summarize the result.",
+    "sql": "SELECT c.segment,SUM(h.revenue_usd) FROM sales_history h JOIN customers c ON c.id=h.customer_id WHERE h.status='paid' AND h.ordered_on>=DATE '2024-01-01' AND h.ordered_on<DATE '2025-01-01' GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 1"
+  },
+  {
+    "id": "biz-subquery",
+    "family": "multi-step exclusion",
+    "question": "How many customers placed a paid historical order in 2024 but never placed a paid historical order in 2025? Return one number.",
+    "sql": "SELECT COUNT(DISTINCT h.customer_id) FROM sales_history h WHERE h.status='paid' AND h.ordered_on>=DATE '2024-01-01' AND h.ordered_on<DATE '2025-01-01' AND NOT EXISTS (SELECT 1 FROM sales_history n WHERE n.customer_id=h.customer_id AND n.status='paid' AND n.ordered_on>=DATE '2025-01-01' AND n.ordered_on<DATE '2026-01-01')"
+  },
+  {
+    "id": "biz-clarify",
+    "family": "ambiguity",
+    "question": "Show the best-performing group with the usual cutoffs.",
+    "expected": "clarification"
+  }
+]

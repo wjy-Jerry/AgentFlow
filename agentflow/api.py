@@ -17,15 +17,29 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from redis import Redis
+from opentelemetry import propagate
 
-from . import planning, store, warehouse
+from . import planning, providers, store, warehouse
+from .telemetry import configure, tracer
 from .settings import Identity, identities, sources, state_dsn
 from .worker import celery, dispatch
 
-app = FastAPI(title="AgentFlow", version="0.1.0")
+configure("api")
+app = FastAPI(title="AgentFlow", version="0.2.0")
 logger = logging.getLogger(__name__)
 auth = HTTPBearer(auto_error=False)
 TERMINAL = ("completed", "failed", "cancelled")
+
+
+@app.middleware("http")
+async def trace_request(request, call_next):
+    with tracer.start_as_current_span("agentflow.http", attributes={"http.request.method": request.method}) as span:
+        response = await call_next(request)
+        route = request.scope.get("route")
+        if route:
+            span.set_attribute("http.route", route.path)
+        span.set_attribute("http.response.status_code", response.status_code)
+        return response
 
 
 def authenticate(credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(auth)]) -> Identity:
@@ -44,6 +58,7 @@ class Start(BaseModel):
     question: Text
     mode: Literal["guided", "model"] = "guided"
     require_approval: bool = True
+    model_profile: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class Decision(BaseModel):
@@ -71,14 +86,16 @@ def job_for(conn, identity, job_id, lock=False):
 
 
 def public_job(job):
-    return {key: value for key, value in job.items() if key not in {"decision", "request_key"}}
+    return {key: value for key, value in job.items() if key not in {"decision", "request_key", "traceparent"}}
 
 
 @app.get("/api/me")
 def me(user: User):
     source = sources()[user.tenant]
+    registry = providers.models()
     return {"tenant": user.tenant, "role": user.role, "user": user.user, "source": source.name,
-            "model_enabled": planning.model_enabled(), "prompts": planning.PROMPTS}
+            "model_enabled": bool(registry), "models": [{"id": alias, "name": model.name} for alias, model in registry.items()],
+            "prompts": planning.PROMPTS}
 
 
 @app.get("/api/catalog")
@@ -87,9 +104,23 @@ def source_catalog(user: User):
     return {"source": source.name, "schema": source.schema, **warehouse.catalog(source)}
 
 
+@app.post("/api/catalog/validate")
+def validate_source(user: User):
+    try:
+        return warehouse.connection_status(sources()[user.tenant])
+    except (psycopg.Error, warehouse.PolicyError) as exc:
+        raise HTTPException(503, "The registered source failed read-only connection validation.") from exc
+
+
 @app.get("/api/catalog/quality")
 def source_quality(user: User):
     return warehouse.quality(sources()[user.tenant])
+
+
+@app.get("/api/evaluations")
+def evaluations(user: User):
+    path = Path(__file__).with_name("evaluation_summary.json")
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"comparisons": []}
 
 
 @app.get("/api/jobs")
@@ -97,34 +128,44 @@ def history(user: User):
     where, params = store.visible(user)
     with store.connect() as conn:
         return conn.execute(
-            f"""SELECT id,question,status,mode,owner_id,created_at,updated_at,output->>'type' AS waiting_type
+            f"""SELECT id,question,status,mode,model_profile,owner_id,created_at,updated_at,output->>'type' AS waiting_type
             FROM jobs WHERE {where} ORDER BY created_at DESC,id DESC LIMIT 100""", params,
         ).fetchall()
 
 
 @app.post("/api/jobs", status_code=202)
 def start(body: Start, user: User, key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=100)]):
-    require_approval = body.require_approval or user.role != "approver"
+    require_approval = body.require_approval or body.mode == "model" or user.role != "approver"
+    registry = providers.models() if body.mode == "model" else {}
+    profile = body.model_profile or ("default" if "default" in registry else next(iter(registry), None))
+    if body.mode == "guided" and body.model_profile:
+        raise HTTPException(422, "Model profiles are only used with model inference.")
+    carrier = {}
+    propagate.inject(carrier)
     with store.connect() as conn:
         conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,1))", (user.tenant,))
         job = conn.execute("""
             SELECT * FROM jobs WHERE tenant=%s AND owner_id=%s AND request_key=%s
         """, (user.tenant, user.user, key)).fetchone()
         if job:
-            if (job["question"], job["mode"], job["require_approval"]) != (body.question, body.mode, require_approval):
+            comparison_profile = profile if body.model_profile else job["model_profile"]
+            previous_approval = job["require_approval"] or job["mode"] == "model"
+            previous = (job["question"], job["mode"], previous_approval, job["model_profile"] or comparison_profile)
+            if previous != (body.question, body.mode, require_approval, comparison_profile):
                 raise HTTPException(409, "The idempotency key already refers to a different run.")
         else:
-            if body.mode == "model" and not planning.model_enabled():
-                raise HTTPException(409, "The model endpoint is not configured.")
+            if body.mode == "model" and profile not in registry:
+                raise HTTPException(409, "The model profile is not configured.")
             queued = conn.execute("""
                 SELECT count(*) AS size FROM jobs WHERE tenant=%s AND status IN ('queued','running')
             """, (user.tenant,)).fetchone()
             if queued["size"] >= 30:
                 raise HTTPException(429, "The workspace queue is full. Try again after a pending run finishes.")
             job = conn.execute("""
-                INSERT INTO jobs (id,tenant,owner_id,request_key,question,mode,require_approval)
-                VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *
-            """, (uuid4(), user.tenant, user.user, key, body.question, body.mode, require_approval)).fetchone()
+                INSERT INTO jobs (id,tenant,owner_id,request_key,question,mode,require_approval,model_profile,traceparent)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *
+            """, (uuid4(), user.tenant, user.user, key, body.question, body.mode, require_approval,
+                  profile, carrier.get("traceparent"))).fetchone()
             store.event(conn, job["id"], "queued", {"actor": user.user, "mode": body.mode})
     if job["status"] == "queued":
         publish(job["id"])

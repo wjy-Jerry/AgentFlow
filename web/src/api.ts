@@ -1,12 +1,12 @@
-export type Me = { tenant: string; role: string; user: string; source: string; model_enabled: boolean; prompts: string[] };
+export type Me = { tenant: string; role: string; user: string; source: string; model_enabled: boolean; models?: { id: string; name: string }[]; prompts: string[] };
 export type Status = 'queued' | 'running' | 'waiting' | 'completed' | 'failed' | 'cancelled';
 export type Result = { columns: string[]; rows: (string | number | boolean | null)[][]; numeric: number[]; elapsed_ms: number; truncated: boolean };
 export type Output = {
   type?: 'approval' | 'clarification' | 'paused'; question?: string; interrupt_id?: string; message?: string;
-  sql?: string; metric?: string; result?: Result; report?: string; tokens?: number; verified?: boolean;
+  sql?: string; metric?: string; result?: Result; report?: string; tokens?: number; verified?: boolean; intent?: { grain?: string; steps?: string[] }; result_fingerprint?: string;
 };
-export type Job = { id: string; question: string; mode: string; waiting_type?: Output["type"]; owner_id: string; status: Status; output?: Output; created_at: string };
-export type RunEvent = { id: number; kind: string; created_at: string; payload: { node?: string; sql?: string; tables?: string[]; action?: string; actor?: string; error_code?: string } };
+export type Job = { id: string; question: string; mode: string; model_profile?: string; waiting_type?: Output["type"]; owner_id: string; status: Status; output?: Output; created_at: string };
+export type RunEvent = { id: number; kind: string; created_at: string; payload: { node?: string; sql?: string; tables?: string[]; action?: string; actor?: string; error_code?: string; feedback?: string; node_ms?: number; model_call?: { model: string; stage: string; elapsed_ms?: number; total_tokens?: number }; candidates?: { candidate?: number; attempt?: number; sql?: string; status: string; error?: string; warnings?: string[] }[] } };
 export type Catalog = {
   source: string; schema: string; metrics: Record<string, string>;
   tables: { name: string; description?: string; columns: { name: string; type: string; nullable: boolean; description?: string }[] }[];

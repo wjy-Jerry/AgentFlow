@@ -1,0 +1,59 @@
+{
+  "version": "agentflow-v02-2026-12-06",
+  "historical_only": [
+    "../commerce.json",
+    "../results/commerce-qwen.jsonl",
+    "../results/bird-mini-dev-qwen.jsonl"
+  ],
+  "development": "dev.json, six new synthetic commerce questions, reference SQL executed on PostgreSQL",
+  "enterprise_holdout": "enterprise_holdout.json, twelve questions, eleven query references and one clarification",
+  "bird_holdout": "bird30.json, thirty PostgreSQL questions, author evidence for every variant, three readers",
+  "model_selection": "Compare the 1.5B Instruct and available Coder with the full-catalog single-call prompt on the development set. Choose by number of correct rows/results on the six questions. Tie-break in favor of the larger validated Coder. Compare SQLCoder with its raw prompt as a separate specialist check.",
+  "budgets": {
+    "max_generation_tokens": 640,
+    "plan_tokens": 320,
+    "temperature": 0,
+    "max_repair_attempts": 1,
+    "max_first_draft_candidates": 2,
+    "workbench_statement_timeout_ms": 3500,
+    "offline_reference_statement_timeout_ms": 25000,
+    "offline_result_row_cap": 50000
+  },
+  "planned_arms": [
+    [
+      "direct",
+      "qwen15"
+    ],
+    [
+      "full",
+      "qwen15"
+    ],
+    [
+      "full",
+      "selected_model"
+    ],
+    [
+      "retrieval",
+      "selected_model"
+    ],
+    [
+      "rf_retrieval",
+      "selected_model"
+    ],
+    [
+      "workflow",
+      "selected_model"
+    ],
+    [
+      "without_repair",
+      "selected_model"
+    ],
+    [
+      "single_candidate",
+      "selected_model"
+    ]
+  ],
+  "comparison": "Use one model on architecture ablations. Use the same full-catalog prompt across generative model sizes. SQLCoder uses its own documented instruction format, so its comparison also includes prompt format.",
+  "scoring": "BIRD uses official calculate_ex on PostgreSQL result sets. Enterprise uses reference SQL with multiset comparison unless order is requested, and uses clarification instead of SQL for the ambiguous task.",
+  "approvals": "Production model jobs require approval of selected SQL and any repair. The preauthorized offline research runner uses scoped read-only roles and does not simulate human review latency."
+}

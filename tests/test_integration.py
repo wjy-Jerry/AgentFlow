@@ -91,7 +91,10 @@ def test_clarification_and_catalog(workspace):
     catalogs = [client.get("/api/catalog", headers=auth(tokens, user)).json()
                 for user in ("retail-reviewer", "wholesale-reviewer")]
     assert [catalog["schema"] for catalog in catalogs] == ["retail", "wholesale"]
-    assert len(catalogs[0]["tables"]) == 6 and len(catalogs[0]["relationships"]) == 5
+    assert {"orders", "order_items", "customers", "suppliers", "products", "inventory", "sales_history", "commerce_events"} <= {
+        table["name"] for table in catalogs[0]["tables"]
+    }
+    assert len(catalogs[0]["relationships"]) >= 7
     counts = [client.get("/api/catalog/quality", headers=auth(tokens, user)).json()["orders"]
               for user in ("retail-reviewer", "wholesale-reviewer")]
     assert counts == [2400, 600]

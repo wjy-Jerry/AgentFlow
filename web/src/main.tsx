@@ -76,6 +76,8 @@ function App() {
   const [page, setPage] = useState<Page>('Workbench');
   const [question, setQuestion] = useState('');
   const [mode, setMode] = useState('guided');
+  const [model, setModel] = useState('');
+  const [connectionStatus, setConnectionStatus] = useState('');
   const [approval, setApproval] = useState(true);
   const [job, setJob] = useState<Job | null>(null);
   const [runId, setRunId] = useState('');
@@ -84,9 +86,10 @@ function App() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [quality, setQuality] = useState<Record<string, string | number>>({});
   const [metrics, setMetrics] = useState('');
+  const [comparisons, setComparisons] = useState<{ suite: string; variant: string; model: string; correct: number; n: number; p95_s: number }[]>([]);
   const [edited, setEdited] = useState('');
   const [answer, setAnswer] = useState('');
-  const [tab, setTab] = useState<'activity' | 'sql'>('activity');
+  const [tab, setTab] = useState<'activity' | 'sql' | 'diagnostics'>('activity');
   const [error, setError] = useState('');
   const [connection, setConnection] = useState('');
   const [busy, setBusy] = useState(false);
@@ -120,7 +123,10 @@ function App() {
       api<Catalog>(token, '/api/catalog').then(setCatalog).catch(fail);
       api<Record<string, string | number>>(token, '/api/catalog/quality').then(setQuality).catch(fail);
     }
-    if (page === 'Monitoring' && me.role === 'approver') api<string>(token, '/metrics').then(setMetrics).catch(fail);
+    if (page === 'Monitoring') {
+      api<{comparisons: typeof comparisons}>(token, '/api/evaluations').then(value => setComparisons(value.comparisons)).catch(fail);
+      if (me.role === 'approver') api<string>(token, '/metrics').then(setMetrics).catch(fail);
+    }
   }, [me, page, token, fail]);
   useEffect(() => {
     if (!runId || !token) return;
@@ -151,7 +157,9 @@ function App() {
   async function submit() {
     if (!question.trim() || busy) return;
     setBusy(true); setError('');
-    const body = JSON.stringify({ question: question.trim(), mode, require_approval: approval });
+    const profile = model || me?.models?.[0]?.id;
+    const body = JSON.stringify({ question: question.trim(), mode, require_approval: approval,
+      ...(mode === 'model' && profile ? {model_profile: profile} : {}) });
     if (request.current?.body !== body) request.current = { body, key: crypto.randomUUID() };
     try {
       const data = await api<Job>(token, '/api/jobs', { method: 'POST', body, headers: { 'Idempotency-Key': request.current.key } });
@@ -178,7 +186,7 @@ function App() {
     sessionStorage.removeItem('af-session');
     setToken(''); setMe(null); setTokenInput(''); setRunId(''); setJob(null);
     setPage('Workbench'); setEvents([]); setHistory([]); setCatalog(null); setQuality({});
-    setMetrics(''); setError(''); setQuestion(''); setMode('guided'); request.current = null;
+    setMetrics(''); setError(''); setQuestion(''); setMode('guided'); setModel(''); setConnectionStatus(''); request.current = null;
   }
   if (!me) return <main className="login-page"><Brand/><form className="card login" onSubmit={event => {
     event.preventDefault(); setError(''); setToken(tokenInput.trim());
@@ -211,12 +219,15 @@ function App() {
         <div className="layout">
           <div className="main-column">
             <section className="card composer">
-              <div className="card-head"><div className="card-title"><span className="tile"><Terminal size={19}/></span><div><h2>New analysis</h2><p>Commerce data · 2025</p></div></div></div>
+              <div className="card-head"><div className="card-title"><span className="tile"><Terminal size={19}/></span><div><h2>New analysis</h2><p>{me.source}</p></div></div></div>
               <form onSubmit={event => { event.preventDefault(); void submit(); }}>
                 <textarea aria-label="Business question" placeholder="What would you like to learn from your data?" value={question} onChange={event => setQuestion(event.target.value)} maxLength={1000} />
                 <div className="form-controls"><div className="form-options"><label className="select-wrap"><select aria-label="Analysis mode" value={mode} onChange={event => setMode(event.target.value)}>
                   <option value="guided">Guided demo</option><option value="model" disabled={!me.model_enabled}>Model inference</option>
-                </select><ChevronDown size={14}/></label><label className="check"><input type="checkbox" checked={me.role !== 'approver' || approval} disabled={me.role !== 'approver'} onChange={event => setApproval(event.target.checked)} /> Require review</label></div>
+                </select><ChevronDown size={14}/></label>
+                {mode === 'model' && !!me.models?.length && <label className="select-wrap"><select aria-label="Model profile" value={model || me.models[0].id} onChange={event => setModel(event.target.value)}>
+                  {me.models.map(profile => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+                </select><ChevronDown size={14}/></label>}<label className="check"><input type="checkbox" checked={me.role !== 'approver' || mode === 'model' || approval} disabled={me.role !== 'approver' || mode === 'model'} onChange={event => setApproval(event.target.checked)} /> Require review</label></div>
                 <button className="primary" disabled={busy || !question.trim()} type="submit"><Play size={15}/> Run analysis</button></div>
               </form>
               <div className="prompts">{me.prompts.map(prompt => <button key={prompt} onClick={() => setQuestion(prompt)}><ArrowUpRight size={14}/>{prompt}</button>)}</div>
@@ -224,7 +235,10 @@ function App() {
             {status === 'waiting' && job?.output && job.output.type !== 'paused' && <section className="card review">
               <h2>{job.output.type === 'approval' ? 'Review SQL before execution' : 'Clarification needed'}</h2>
               {job.output.type === 'approval' ? <>
-                <p>{job.output.metric}</p><textarea className="code-area" aria-label="SQL to approve" value={edited} readOnly={me.role !== 'approver'} onChange={event => setEdited(event.target.value)}/>
+                <p>{job.output.metric}</p>
+                {!!job.output.intent?.steps?.length && <details className="run-detail"><summary>Query plan</summary>
+                  <ol>{job.output.intent.steps.map((step, index) => <li key={index}>{step}</li>)}</ol></details>}
+                <textarea className="code-area" aria-label="SQL to approve" value={edited} readOnly={me.role !== 'approver'} onChange={event => setEdited(event.target.value)}/>
                 {me.role === 'approver' ? <div className="actions"><button className="secondary" disabled={busy} onClick={() => void act('reject')}>Reject</button>
                   <button className="primary" disabled={busy || !edited.trim()} onClick={() => void act('approve')}><Check size={16}/> Approve & run</button></div>
                   : <p>An approver from this workspace can review the SQL.</p>}
@@ -234,7 +248,7 @@ function App() {
             {job?.output?.result && <><ResultView key={job.id} result={job.output.result}/><section className="card report">
               <div className="card-title"><span className="tile"><BookOpen size={18}/></span><div><h2>Analysis report</h2><p>Run {job.id.slice(0, 8)}</p></div></div>
               <p>{job.output.report}</p><p className="muted">{job.output.metric}</p>
-              <div className="report-meta">{job.output.verified && <span><ShieldCheck size={15}/> Result shape verified</span>}<span>{job.mode === 'model' ? (job.output.tokens ?? 0) + ' reported tokens' : 'Guided mode'}</span></div>
+              <div className="report-meta">{job.output.verified && <span><ShieldCheck size={15}/> Result evidence verified</span>}<span>{job.mode === 'model' ? (job.output.tokens ?? 0) + ' reported tokens' : 'Guided mode'}</span>{job.output.result_fingerprint && <span title={job.output.result_fingerprint}>Evidence {job.output.result_fingerprint.slice(0, 12)}</span>}</div>
             </section></>}
             {job?.output?.message && <div className="card notice" role="status"><CircleAlert size={17}/>{job.output.message}</div>}
             {!job && <section className="card empty"><span className="tile"><BarChart3 size={22}/></span><h2>Analysis results</h2><p>Run a question to see PostgreSQL results, a chart and the report here.</p></section>}
@@ -249,9 +263,18 @@ function App() {
             {status === 'waiting' && job?.output?.type === 'paused' && <button className="primary cancel" disabled={busy} onClick={() => void act('resume')}>Resume run</button>}
             {job && status && !terminal.includes(status) && <button className="secondary cancel" disabled={busy} onClick={() => void act('cancel')}>Cancel run</button>}
           </section>
-          <section className="card inspector"><div className="inspector-tabs"><button className={tab === 'activity' ? 'current' : ''} onClick={() => setTab('activity')}>Activity</button><button className={tab === 'sql' ? 'current' : ''} onClick={() => setTab('sql')}>SQL</button></div>
+          <section className="card inspector"><div className="inspector-tabs"><button className={tab === 'activity' ? 'current' : ''} onClick={() => setTab('activity')}>Activity</button><button className={tab === 'sql' ? 'current' : ''} onClick={() => setTab('sql')}>SQL</button><button className={tab === 'diagnostics' ? 'current' : ''} onClick={() => setTab('diagnostics')}>Diagnostics</button></div>
             {connection && <p className="footnote" role="status">{connection}</p>}
             {tab === 'sql' ? <pre>{sqlText || 'SQL appears after the draft step.'}</pre> :
+              tab === 'diagnostics' ? <div className="activity-list">
+                {events.filter(event => event.payload.model_call || event.payload.feedback).map(event => <details key={event.id} className="run-detail">
+                  <summary>{event.payload.model_call?.stage || event.payload.node}{event.payload.error_code ? ' · ' + event.payload.error_code : ''}</summary>
+                  {event.payload.model_call && <small>{event.payload.model_call.model} · {event.payload.model_call.elapsed_ms ?? '—'} ms · {event.payload.model_call.total_tokens ?? '—'} tokens</small>}
+                  {event.payload.feedback && <small>{event.payload.feedback}</small>}
+                  {event.payload.candidates?.filter(candidate => candidate.sql).map((candidate, index) =>
+                    <div key={index}><small>Attempt {candidate.attempt}, candidate {candidate.candidate} · {candidate.status}</small><pre>{candidate.sql}</pre></div>)}
+                </details>)}
+              </div> :
               <div className="activity-list">{events.length ? events.slice(-10).reverse().map(event => <div key={event.id}><span className="log-dot"/><div>{event.payload.node || event.kind}{event.payload.action ? ' · ' + event.payload.action : ''}{event.payload.error_code && ' · ' + event.payload.error_code}
                 <small>{event.payload.tables?.join(', ') || new Date(event.created_at).toLocaleTimeString()}</small></div></div>) : <p>{lastNode || 'Run activity will appear here.'}</p>}</div>}
           </section></div>
@@ -262,7 +285,12 @@ function App() {
           {historyRows.map(item => <tr key={item.id}><td>{item.question}</td><td><span className={'status ' + item.status}>{item.status}</span></td><td>{item.mode}</td><td>{formatDate(item.created_at)}</td><td><button className="secondary" onClick={() => openRun(item.id)}>Open <ArrowRight size={14}/></button></td></tr>)}
           {!historyRows.length && <tr><td colSpan={5}>No runs to display.</td></tr>}
         </tbody></table></section></>}
-      {page === 'Data catalog' && <><div className="heading"><div><h1>Data catalog</h1><p>Live schema metadata, business definitions, and data quality.</p></div><span className="source-chip"><Database size={15}/>{me.source}</span></div>
+      {page === 'Data catalog' && <><div className="heading"><div><h1>Data catalog</h1><p>Live schema metadata, business definitions, and data quality.</p>{connectionStatus && <p role="status">{connectionStatus}</p>}</div>
+        <button className="secondary" onClick={() => {
+          setConnectionStatus('');
+          api<{dialect: string; version: string}>(token, '/api/catalog/validate', {method: 'POST'})
+            .then(status => setConnectionStatus('Read-only ' + status.dialect + ' connection verified · ' + status.version)).catch(fail);
+        }}>Test connection</button></div>
         {catalog && <div className="catalog-grid"><section className="card catalog"><h2>Tables · {catalog.schema}</h2>
           {catalog.tables.map(table => <details key={table.name}><summary><Table2 size={16}/>{table.name}<span>{table.columns.length} columns</span></summary><p>{table.description}</p>
             <div className="table-wrap"><table><thead><tr><th>Column</th><th>Type</th><th>Description</th></tr></thead><tbody>
@@ -276,6 +304,10 @@ function App() {
       </>}
       {page === 'Monitoring' && <><div className="heading"><div><h1>Monitoring</h1><p>Persisted run counts and completed-run turnaround.</p></div>
         {me.role === 'approver' && <button className="secondary" onClick={() => api<string>(token, '/metrics').then(setMetrics).catch(fail)}>Refresh</button>}</div>
+        {!!comparisons.length && <section className="card monitor"><h2>Frozen evaluation results</h2>
+          <div className="table-wrap"><table><thead><tr><th>Suite</th><th>Variant</th><th>Model</th><th>Correct</th><th>P95</th></tr></thead>
+            <tbody>{comparisons.map(row => <tr key={row.suite + row.variant + row.model}><td>{row.suite}</td><td>{row.variant}</td><td>{row.model}</td><td>{row.correct}/{row.n}</td><td>{row.p95_s} s</td></tr>)}</tbody></table></div>
+        </section>}
         <section className="card monitor">{me.role === 'approver' ? <pre>{metrics || 'Waiting for metrics…'}</pre> : <p>Monitoring is available to workspace approvers.</p>}</section></>}
     </main></div>
   </div>;

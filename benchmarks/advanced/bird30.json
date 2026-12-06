@@ -1,0 +1,48 @@
+{
+  "dataset_revision": "5b256b5a9c17478f06ed6912612e9a14d17065c8",
+  "questions_sha256": "ff8b561724d8e643bc906434e9e612cc43a782a385764f1c288ffe82c73cbc2c",
+  "database_sha256": "31b1da211849d24a57c9af7636da46a5b82fc8a3ca1542bb3ebd8775e9a31cec",
+  "schema_manifest_sha256": "32b57c6e29601c6b6da629f38472c63b057279a14c4bb2678a20d4663a1d0799",
+  "scorer_commit": "1c49a375e76c471e218564da3f4617513d33e371",
+  "dialect": "postgresql",
+  "official_evidence": true,
+  "selection": "For each of the three named databases, exclude historical IDs 0–4, sort by SHA-256 of agentflow-v0.2-fixed-2026-12-06:<question_id>, take up to 2 simple, 3 moderate and 5 challenging, then fill any vacancies in hash order.",
+  "db_ids": {
+    "california_schools": [
+      5,
+      6,
+      7,
+      9,
+      13,
+      17,
+      27,
+      33,
+      38,
+      39
+    ],
+    "debit_card_specializing": [
+      149,
+      151,
+      152,
+      153,
+      154,
+      157,
+      158,
+      159,
+      160,
+      162
+    ],
+    "formula_1": [
+      242,
+      247,
+      254,
+      263,
+      265,
+      272,
+      273,
+      275,
+      280,
+      289
+    ]
+  }
+}

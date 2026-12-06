@@ -3,6 +3,7 @@ import os
 
 import psycopg
 from celery import Celery
+from opentelemetry import propagate
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.types import Command
 from psycopg.types.json import Jsonb
@@ -10,6 +11,7 @@ from psycopg.types.json import Jsonb
 from . import store
 from .settings import sources, state_dsn
 from .workflow import build
+from .telemetry import configure, tracer
 
 logger = logging.getLogger(__name__)
 celery = Celery("agentflow", broker=os.environ.get("AF_REDIS_URL", "redis://localhost:6379/0"))
@@ -56,8 +58,13 @@ def finalize(job_id, status, payload):
 def run_graph(job, source):
     job_id = job["id"]
     config = {"configurable": {"thread_id": str(job_id)}, "recursion_limit": 25}
+
+    def cancelled():
+        with store.connect() as conn:
+            row = conn.execute("SELECT status FROM jobs WHERE id=%s", (job_id,)).fetchone()
+            return row is None or row["status"] == "cancelled"
     with PostgresSaver.from_conn_string(state_dsn()) as saver:
-        graph = build(source, saver, {item.schema for item in sources().values()})
+        graph = build(source, saver, {item.schema for item in sources().values()}, cancelled=cancelled)
         before = graph.get_state(config)
         decision = job["decision"]
         if before.interrupts:
@@ -69,7 +76,8 @@ def run_graph(job, source):
         elif before.config.get("configurable", {}).get("checkpoint_id"):
             inputs = None
         else:
-            inputs = {"question": job["question"], "mode": job["mode"], "approval_required": job["require_approval"]}
+            inputs = {"question": job["question"], "mode": job["mode"], "approval_required": job["require_approval"] or job["mode"] == "model",
+                      "model_profile": job["model_profile"]}
         if inputs is not None or before.next:
             for update in graph.stream(inputs, config, stream_mode="updates", durability="sync"):
                 with store.connect() as conn:
@@ -81,7 +89,13 @@ def run_graph(job, source):
                     for node, output in update.items():
                         if node.startswith("__"):
                             continue
-                        details = {key: output[key] for key in ("attempts", "tokens", "sql", "error_code") if output.get(key)}
+                        details = {key: output[key] for key in ("attempts", "tokens", "sql", "error_code", "node_ms", "feedback") if output.get(key)}
+                        if output.get("model_calls"):
+                            details["model_call"] = output["model_calls"][-1]
+                        if output.get("candidates"):
+                            details["candidates"] = output["candidates"]
+                        if output.get("intent"):
+                            details["intent"] = output["intent"]
                         if "linked" in output:
                             details["tables"] = [table["name"] for table in output["linked"]["tables"]]
                         store.event(conn, job_id, "node", {"node": node, **details})
@@ -96,9 +110,12 @@ def run_graph(job, source):
             finalize(job_id, "failed", {
                 "message": state.get("feedback") or "The workflow ended before a result passed verification.",
                 "code": state.get("error_code", "incomplete"), "tokens": state.get("tokens", 0),
+                "model_calls": state.get("model_calls", []),
             })
         else:
-            finalize(job_id, "completed", {key: state[key] for key in ("sql", "metric", "result", "report", "verified", "tokens")})
+            fields = ("sql", "metric", "result", "report", "verified", "tokens", "intent", "model_calls",
+                      "report_facts", "result_fingerprint")
+            finalize(job_id, "completed", {key: state[key] for key in fields if key in state})
 
 
 @celery.task(name="agentflow.run", bind=True, max_retries=3)
@@ -117,7 +134,11 @@ def run_job(self, job_id: str):
                     return
                 store.event(lock, job_id, "running", {"attempt": self.request.retries + 1})
             try:
-                run_graph(job, sources()[job["tenant"]])
+                configure("worker")
+                context = propagate.extract({"traceparent": job["traceparent"]}) if job["traceparent"] else None
+                with tracer.start_as_current_span("agentflow.workflow", context=context,
+                                                  attributes={"agentflow.job.id": str(job["id"])}):
+                    run_graph(job, sources()[job["tenant"]])
             except psycopg.OperationalError:
                 if self.request.retries >= self.max_retries:
                     finalize(job_id, "failed", {"message": "Database connection retries were exhausted.", "code": "database_unavailable"})
@@ -131,6 +152,9 @@ def run_job(self, job_id: str):
 
 
 def setup_checkpoints():
+    with store.connect() as conn:
+        conn.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS model_profile text")
+        conn.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS traceparent text")
     with PostgresSaver.from_conn_string(state_dsn()) as saver:
         saver.setup()
 

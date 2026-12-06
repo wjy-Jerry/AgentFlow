@@ -23,9 +23,11 @@ ALTER ROLE af_wholesale IN DATABASE agentflow_warehouse SET default_transaction_
 SET search_path = retail;
 \set order_count 2400
 \ir 002_commerce.sql
+\ir 003_analytics.sql
 SET search_path = wholesale;
 \set order_count 600
 \ir 002_commerce.sql
+\ir 003_analytics.sql
 GRANT USAGE ON SCHEMA retail TO af_retail;
 GRANT USAGE ON SCHEMA wholesale TO af_wholesale;
 GRANT SELECT ON ALL TABLES IN SCHEMA retail TO af_retail;

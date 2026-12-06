@@ -1,4 +1,5 @@
 import json
+import math
 import re
 from contextlib import contextmanager
 from decimal import Decimal
@@ -20,6 +21,9 @@ FUNCTIONS = {
     "DENSE_RANK", "EXISTS", "EXTRACT", "FLOOR", "GREATEST", "LAG", "LEAD", "LEAST",
     "LOWER", "MAX", "MIN", "NULLIF", "OR", "RANK", "ROUND", "ROW_NUMBER", "SUM",
     "TIMESTAMP_TRUNC", "UPPER", "CASE", "IF", "CURRENT_DATE", "SUBSTRING", "TRIM",
+    "ARRAY_AGG", "CONCAT", "DATE", "DATE_ADD", "FIRST_VALUE", "INTERVAL", "LENGTH", "PERCENT_RANK",
+    "POWER", "REPLACE", "SIGN", "STDDEV", "STDDEV_POP", "STRING_AGG", "TO_CHAR", "TIME_TO_STR",
+    "VARIANCE", "TO_DATE", "DATE_DIFF", "COUNT_IF", "BOOL_AND", "BOOL_OR", "SPLIT_PART", "REGEXP_LIKE",
 }
 METRICS = {
     "recognized_revenue": "USD before tax and shipping, sum(order_items.quantity * order_items.unit_price) on paid orders only.",
@@ -70,7 +74,59 @@ def catalog(source: Source) -> dict:
                AND has_table_privilege(a.oid,'SELECT') AND has_table_privilege(b.oid,'SELECT')
             ORDER BY a.relname,b.relname,f.conname
         """, (source.schema,))
-        return {"tables": list(tables.values()), "relationships": cur.fetchall(), "metrics": METRICS}
+        metrics = dict(METRICS) if source.commerce else {}
+        if source.commerce and "commerce_events" in tables:
+            metrics.update({
+                "monthly_retention": "Customer cohort is first paid order month in sales_history. Month-one retained means a paid order in the immediately following calendar month.",
+                "conversion_funnel": "Count distinct session_id for view, cart and purchase. Attribute time filters to commerce_events.occurred_on. Each stage is a distinct-session count.",
+                "historical_paid_revenue": "Sum sales_history.revenue_usd where status = 'paid'. sales_history spans 2024 and 2025. orders and order_items are the original 2025 checkout facts.",
+            })
+        return {"tables": list(tables.values()), "relationships": cur.fetchall(), "metrics": metrics, "dialect": "postgresql"}
+
+
+def value_hints(source, metadata, question):
+    allowed = {table["name"]: {column["name"] for column in table["columns"]} for table in metadata["tables"]}
+    columns = [(table, column) for table, names in source.value_columns.items()
+               for column in names if column in allowed.get(table, set())][:8]
+    if not columns:
+        return {}
+    lowered = question.casefold()
+    hints = {}
+    with reader(source) as conn:
+        for table, column in columns:
+            identifier = sql.Identifier(column)
+            qualified = sql.Identifier(source.schema, table)
+            rows = conn.execute(sql.SQL("""
+                SELECT DISTINCT sample.value FROM (
+                    SELECT {}::text AS value FROM {} LIMIT 300
+                ) sample
+                WHERE char_length(sample.value) BETWEEN 2 AND 64
+                ORDER BY 1 LIMIT 24
+            """).format(identifier, qualified)).fetchall()
+            matched = [value for (value,) in rows if re.search(r"(?<!\w)" + re.escape(value.casefold()) + r"(?!\w)", lowered)]
+            if matched:
+                hints.setdefault(table, {})[column] = matched
+    return hints
+
+
+def connection_status(source):
+    with reader(source) as conn:
+        conn.execute("SELECT 1")
+        flags = conn.execute("""
+            SELECT current_setting('server_version_num'), current_setting('transaction_read_only'),
+                   r.rolsuper, r.rolcreaterole, r.rolcreatedb, r.rolbypassrls,
+                   has_schema_privilege(%s, 'CREATE'),
+                   EXISTS (
+                       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                       WHERE n.nspname=%s AND c.relkind IN ('r','p','v','m','f')
+                         AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+                   )
+            FROM pg_roles r WHERE r.rolname=current_user
+        """, (source.schema, source.schema)).fetchone()
+        version, readonly, *privileged = flags
+        if readonly != "on" or any(privileged):
+            raise PolicyError("Source connection has privileges outside this read-only deployment policy.")
+        return {"status": "ready", "dialect": "postgresql", "version": version, "read_only": True}
 
 
 SYNONYMS = {
@@ -161,7 +217,10 @@ def execute(source: Source, query: str, tables: set[str]) -> dict:
     serialized = []
     remaining = BYTE_LIMIT
     for row in rows[:ROW_LIMIT]:
-        values = [str(value) if isinstance(value, Decimal) else value for value in row]
+        values = [
+            str(value) if isinstance(value, Decimal) or isinstance(value, float) and not math.isfinite(value) else value
+            for value in row
+        ]
         encoded = json.dumps(values, default=str, ensure_ascii=False)
         remaining -= len(encoded.encode("utf-8")) + 1
         if remaining < 0:

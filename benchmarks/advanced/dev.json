@@ -1,0 +1,32 @@
+[
+  {
+    "id": "dev-stock-count",
+    "question": "How many products have inventory below their reorder threshold? Return only the count.",
+    "sql": "SELECT COUNT(*) FROM inventory WHERE on_hand < reorder_point"
+  },
+  {
+    "id": "dev-paid-regional-order-count",
+    "question": "For each region, show its paid order count from the original 2025 order headers with columns region, count.",
+    "sql": "SELECT c.region,COUNT(*) FROM orders o JOIN customers c ON c.id=o.customer_id WHERE o.status='paid' GROUP BY 1"
+  },
+  {
+    "id": "dev-event-source",
+    "question": "Count distinct purchase sessions from the email channel in 2025. Return one value.",
+    "sql": "SELECT COUNT(DISTINCT session_id) FROM commerce_events WHERE stage='purchase' AND channel='email' AND occurred_on >= DATE '2025-01-01' AND occurred_on < DATE '2026-01-01'"
+  },
+  {
+    "id": "dev-historical-total",
+    "question": "What was 2024 paid revenue in the historical sales fact? Return only total USD.",
+    "sql": "SELECT SUM(revenue_usd) FROM sales_history WHERE status='paid' AND ordered_on >= DATE '2024-01-01' AND ordered_on < DATE '2025-01-01'"
+  },
+  {
+    "id": "dev-supplier-country",
+    "question": "List country and number of suppliers for each country with two or more suppliers.",
+    "sql": "SELECT country,COUNT(*) FROM suppliers GROUP BY 1 HAVING COUNT(*)>=2"
+  },
+  {
+    "id": "dev-inventory-power",
+    "question": "Return the largest inventory shortage, calculated as reorder threshold minus on-hand for below-threshold products. Return only the maximum.",
+    "sql": "SELECT MAX(reorder_point-on_hand) FROM inventory WHERE on_hand<reorder_point"
+  }
+]

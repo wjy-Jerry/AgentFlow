@@ -1,6 +1,6 @@
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -9,6 +9,8 @@ class Source:
     name: str
     schema: str
     dsn: str
+    commerce: bool = False
+    value_columns: dict[str, list[str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -20,7 +22,7 @@ class Identity:
 
 def sources() -> dict[str, Source]:
     return {
-        item["tenant"]: Source(**item)
+        item["tenant"]: Source(**{"commerce": item["tenant"] in {"retail", "wholesale"}, **item})
         for item in json.loads(os.environ["AF_SOURCES"])
     }
 
