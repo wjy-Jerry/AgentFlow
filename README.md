@@ -1,8 +1,14 @@
 # AgentFlow
 
-AgentFlow is a PostgreSQL data analysis workbench. Ask a commerce question, review the generated SQL, run it under a tenant-scoped read-only role, and inspect the result, report and workflow history. A guided mode uses a small set of built-in queries against real data. Model mode uses a configurable OpenAI-compatible endpoint.
+**Recommended release** [v0.2.0-rc.1](https://github.com/wjy-Jerry/AgentFlow/releases/tag/v0.2.0-rc.1) · [v0.1 archive](https://github.com/wjy-Jerry/AgentFlow/releases/tag/v0.1.0-rc.1)
 
-![Completed monthly analysis, with a chart, report and workflow audit trail](docs/media/workbench.png)
+AgentFlow is a PostgreSQL data analysis workbench. Ask a commerce question, review the generated SQL, run it under a tenant-scoped read-only role, and inspect the result, report and workflow history. v0.2 adds relationship-aware schema linking, query plans for complex tasks, SQL candidate ranking, a bounded repair, numeric report evidence, and model selection.
+
+[Advanced evaluation](docs/advanced-verification.md) · [Versioned experiments](benchmarks/advanced/) · [v0.2 operations](docs/advanced-operations.md) · [Live SQLCoder screenshot](docs/media/workbench-v02-model.png)
+
+The frozen PostgreSQL BIRD slice yielded 0/30 EX across the tested variants. The release includes the failed predictions, scoring controls, and raw resource measurements.
+
+![AgentFlow v0.2 workbench showing a real database result and run history](docs/media/workbench-v02.png)
 
 ## Quick start
 
@@ -31,7 +37,7 @@ Set `AF_MODEL_URL`, `AF_MODEL_NAME` and, if required, `AF_MODEL_KEY` in `.env`, 
 
 ### Data and sources
 
-The default deployment creates two tenants with independent warehouse schemas and read-only database roles. Both use deterministic synthetic 2025 data. Each schema contains customers, suppliers, products, orders, order items and inventory. The retail and wholesale fixtures have 2,400 and 600 orders respectively. Only paid orders count toward recognized revenue. The data catalog displays metadata read from PostgreSQL and exposes metric definitions, foreign keys and quality checks.
+The default deployment creates two tenants with independent warehouse schemas and read-only database roles. The original checkout facts use deterministic synthetic 2025 data. v0.2 adds historical sales for 2024–2025 and session stages for funnel analysis. Each schema contains customers, suppliers, products, orders, order items and inventory. The retail and wholesale fixtures have 2,400 and 600 orders respectively. Only paid orders count toward recognized revenue. The data catalog displays metadata read from PostgreSQL and exposes metric definitions, foreign keys and quality checks.
 
 Register a source by adding a tenant, display name, schema and a scoped read-only DSN to the operator-managed `AF_SOURCES` list and adding workspace identities in `AF_IDENTITIES`. The initial workbench uses one schema per tenant. Built-in guided queries require the commerce schema.
 
@@ -47,7 +53,9 @@ flowchart LR
     W --> G["LangGraph"]
     G <--> J
     G -->|"Metadata and validated SELECT"| P[("PostgreSQL warehouse")]
-    G -->|"Structured SQL proposal"| L["OpenAI-compatible model"]
+    G -->|"Plan, drafts and limited repair"| L["OpenAI-compatible models"]
+    A --> T["OpenTelemetry export"]
+    W --> T
     A -->|"Schema and quality"| P
 ```
 
@@ -59,7 +67,10 @@ flowchart TD
     S --> C["Classify task"]
     D --> L["Link schema"]
     C --> L
-    L --> Q["Draft SQL and define metric"]
+    L -->|"Complex request"| P["Plan grain, join path, filters and measures"]
+    P --> Q["Generate and rank candidates"]
+    P -->|"Missing detail"| I
+    L -->|"Simple request"| Q
     Q -->|"Missing detail"| I["Interrupt for clarification"]
     I -->|"User answers"| L
     Q --> V["Validate SQL AST and scope"]
@@ -72,7 +83,7 @@ flowchart TD
     V -->|"Terminal error"| F
     X -->|"Terminal error"| F
     X --> A["Analyze and build report"]
-    A --> E["Verify result shape"]
+    A --> E["Verify report facts and result fingerprint"]
     E --> F
 ```
 
@@ -82,7 +93,10 @@ PostgreSQL atomically persists request admission and audit events. An idempotenc
 
 ## Evidence and limits
 
+- [Historical failure analysis and advanced research](docs/advanced-research.md)
 - [Market and stack research](docs/research.md)
+- [v0.2 usage study](docs/advanced-user-study.md)
+- [v0.2 career materials and additional interview questions](docs/advanced-career.md)
 - [Verification, performance and known gaps](docs/verification.md)
 - [Evaluation cases and runners](benchmarks/)
 - [Ecosystem compatibility](docs/integrations.md)
@@ -90,4 +104,4 @@ PostgreSQL atomically persists request admission and audit events. An idempotenc
 - [Bilingual résumé bullets and interview questions](docs/career.md)
 - [License and acknowledgments](docs/third-party.md)
 
-Static bearer credentials and application-level workflow scoping are intended for this shared demo. Production deployment needs SSO, TLS, a managed secrets and audit policy, connection pooling and independent security validation. The result verifier checks shape and row limits. Execution comparison with reference SQL is the separate business correctness test.
+Static bearer credentials and application-level workflow scoping are intended for this shared demo. Production deployment needs SSO, TLS, a managed secrets and audit policy, connection pooling and independent security validation. The verifier checks row shape, limits, reported numeric evidence and the SQL/result fingerprint. Execution comparison with independently authored reference SQL measures business correctness.

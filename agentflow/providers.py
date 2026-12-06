@@ -18,6 +18,7 @@ class Model:
     key: str = ""
     max_tokens: int = 512
     json_schema: bool = False
+    protocol: str = "chat"
 
 
 class InferenceError(ValueError):
@@ -33,7 +34,8 @@ def models() -> dict[str, Model]:
         alias: Model(
             url=profile["url"], name=profile["name"], key=os.getenv(profile.get("key_env", "AF_MODEL_KEY"), ""),
             max_tokens=min(2000, max(128, int(profile.get("max_tokens", 512)))),
-            json_schema=bool(profile.get("json_schema", False))
+            json_schema=bool(profile.get("json_schema", False)),
+            protocol=profile.get("protocol", "chat")
         )
         for alias, profile in json.loads(os.getenv("AF_MODEL_PROFILES") or "{}").items()
     }
@@ -50,10 +52,15 @@ async def _chat(model, messages, max_tokens, structured, temperature):
         "model": model.name, "messages": messages, "max_tokens": max_tokens, "temperature": temperature,
         "stream": True, "stream_options": {"include_usage": True},
     }
+    completion = model.protocol == "sqlcoder" and not structured
+    route = "/completions" if completion else "/chat/completions"
+    if completion:
+        payload.pop("messages")
+        payload.update(prompt=messages[-1]["content"], stop=["```", "###"])
     if structured:
         payload["response_format"] = structured if isinstance(structured, dict) else {"type": "json_object"}
     async with httpx.AsyncClient(timeout=httpx.Timeout(110, connect=4), trust_env=False) as client:
-        async with client.stream("POST", model.url.rstrip("/") + "/chat/completions",
+        async with client.stream("POST", model.url.rstrip("/") + route,
                                  headers={"Authorization": "Bearer " + (model.key or "local")}, json=payload) as response:
             if response.status_code != 200:
                 raise InferenceError("provider_http_" + str(response.status_code))
@@ -68,7 +75,7 @@ async def _chat(model, messages, max_tokens, structured, temperature):
                     usage = {key: event["usage"][key] for key in ("prompt_tokens", "completion_tokens", "total_tokens")
                              if isinstance(event["usage"].get(key), int)}
                 for choice in event.get("choices", []):
-                    text.append(choice.get("delta", {}).get("content") or "")
+                    text.append((choice.get("text") if completion else choice.get("delta", {}).get("content")) or "")
                     finish = choice.get("finish_reason") or finish
     result = "".join(text)
     if finish == "length":

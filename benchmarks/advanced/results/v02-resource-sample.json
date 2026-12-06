@@ -1,0 +1,15 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "physical_cores": 8,
+  "logical_cores": 16,
+  "ram_gib": 31.3,
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": "572.83",
+    "total_mib": 8188,
+    "used_mib": 0,
+    "free_mib": 7957,
+    "utilization_pct": 0
+  },
+  "scope": "One device-wide sample during overlapping local experiments on a shared workstation, not per-model peak."
+}

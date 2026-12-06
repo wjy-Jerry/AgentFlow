@@ -52,11 +52,7 @@ def evidence_hash(rows):
 def direct(model, variant, case, metadata, evidence):
     if variant == "sqlcoder":
         start = monotonic()
-        prompt = (
-            "### Task\nGenerate a SQL query to answer the following question: " + case["question"] +
-            "\n### Database Schema\n" + retrieval.render(metadata) +
-            "\n### Answer\nGiven the database schema, here is the SQL query that answers the question:\n```sql\n"
-        )
+        prompt = sqlagent.specialist_prompt(case["question"], metadata, evidence)
         with httpx.Client(timeout=90, trust_env=False) as client:
             reply = client.post(model.url.rstrip("/") + "/completions", json={
                 "model": model.name, "prompt": prompt, "max_tokens": model.max_tokens,

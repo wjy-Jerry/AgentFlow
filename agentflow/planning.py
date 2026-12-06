@@ -19,6 +19,9 @@ PROMPTS = [
     "Compare paid revenue by region",
     "Which products are below their reorder point?",
     "Which suppliers have the most low-stock products?",
+    "Show the 2025 conversion funnel by attribution channel",
+    "Compare annual paid historical revenue for 2024 and 2025",
+    "Show monthly paid-customer retention cohorts for 2024",
 ]
 SALES = "FROM order_items i JOIN orders o ON o.id=i.order_id"
 PAID = "WHERE o.status='paid'"
@@ -40,8 +43,53 @@ GUIDED = {
 }
 
 
+ADVANCED_GUIDED = {
+    "show the 2025 conversion funnel by attribution channel": (
+        """SELECT channel,
+          COUNT(DISTINCT session_id) FILTER (WHERE stage='view') AS views,
+          COUNT(DISTINCT session_id) FILTER (WHERE stage='cart') AS carts,
+          COUNT(DISTINCT session_id) FILTER (WHERE stage='purchase') AS purchases
+        FROM commerce_events WHERE occurred_on>=DATE '2025-01-01' AND occurred_on<DATE '2026-01-01'
+        GROUP BY channel ORDER BY channel""",
+        "Distinct sessions per stage, grouped by attribution channel and restricted to calendar 2025.",
+    ),
+    "compare annual paid historical revenue for 2024 and 2025": (
+        """WITH annual AS (
+          SELECT EXTRACT(YEAR FROM ordered_on) AS year, SUM(revenue_usd) AS revenue_usd
+          FROM sales_history
+          WHERE status='paid' AND ordered_on>=DATE '2024-01-01' AND ordered_on<DATE '2026-01-01'
+          GROUP BY 1
+        ), comparison AS (
+          SELECT year, revenue_usd, LAG(revenue_usd) OVER (ORDER BY year) AS prior_revenue FROM annual
+        )
+        SELECT year, revenue_usd, ROUND(100*(revenue_usd-prior_revenue)/NULLIF(prior_revenue,0),2) AS yoy_pct
+        FROM comparison ORDER BY year""",
+        "Paid order-level historical USD and change from the previous calendar year.",
+    ),
+    "show monthly paid-customer retention cohorts for 2024": (
+        """WITH cohort AS (
+          SELECT customer_id, DATE_TRUNC('month', MIN(ordered_on)) AS first_month
+          FROM sales_history WHERE status='paid' GROUP BY customer_id
+        ), monthly_paid AS (
+          SELECT DISTINCT customer_id, DATE_TRUNC('month', ordered_on) AS paid_month
+          FROM sales_history WHERE status='paid'
+        )
+        SELECT CAST(c.first_month AS DATE) AS cohort_month, COUNT(*) AS cohort_size,
+               COUNT(p.customer_id) AS retained_month_one
+        FROM cohort c LEFT JOIN monthly_paid p ON c.customer_id=p.customer_id
+           AND p.paid_month=c.first_month+INTERVAL '1 month'
+        WHERE c.first_month>=DATE '2024-01-01' AND c.first_month<DATE '2025-01-01'
+        GROUP BY 1 ORDER BY 1""",
+        "First paid-order month and distinct customers with a paid order in the following month.",
+    ),
+}
+
+
 def guided(question: str) -> Plan:
-    question = question.lower()
+    question = question.strip().lower().rstrip('?')
+    if question in ADVANCED_GUIDED:
+        query, metric = ADVANCED_GUIDED[question]
+        return Plan(sql=query, metric=metric)
     years = set(re.findall(r"\b20\d{2}\b", question))
     if years - {"2025"} or re.search(r"\b(last|this|yesterday|today|previous|next|filter|excluding|quarter|weekly|daily|top|bottom|enterprise|consumer|smb|north|south|east|west)\b|去年|今年|上月|最近|季度|同比|环比|华东", question):
         return Plan(clarification="The guided demo covers the full 2025 seed data. Try a preset or use a configured model for custom periods and filters.")

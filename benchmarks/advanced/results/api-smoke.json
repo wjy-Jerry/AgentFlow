@@ -1,0 +1,126 @@
+[
+  {
+    "case": "post_approval_worker_restart",
+    "run_id": "82f7af4b-6e50-4fbc-af17-804ed408461e",
+    "paid_orders": 2182,
+    "completions": 1
+  },
+  {
+    "case": "advanced_guided_preset",
+    "question": "Show the 2025 conversion funnel by attribution channel",
+    "run_id": "1e22ff7e-76ca-4e2d-9a81-b636843a091d",
+    "rows": [
+      [
+        "email",
+        600,
+        360,
+        110
+      ],
+      [
+        "organic",
+        600,
+        360,
+        109
+      ],
+      [
+        "partner",
+        600,
+        360,
+        109
+      ],
+      [
+        "search",
+        600,
+        360,
+        109
+      ]
+    ],
+    "result_fingerprint": "4ebab48d28e440fe464d968e52c40c4b46e85e3e65c63d7d554f385a8d6ae286"
+  },
+  {
+    "case": "advanced_guided_preset",
+    "question": "Compare annual paid historical revenue for 2024 and 2025",
+    "run_id": "ba7bf1ea-e5cf-4e9b-a376-d85ae5ca35e1",
+    "rows": [
+      [
+        "2024",
+        "733977.00",
+        null
+      ],
+      [
+        "2025",
+        "761867.00",
+        "3.80"
+      ]
+    ],
+    "result_fingerprint": "d20d9e5c7d6eb4a9441f7a7f3af0e8769a7143a8955ac4e1cfa925291f52592b"
+  },
+  {
+    "case": "advanced_guided_preset",
+    "question": "Show monthly paid-customer retention cohorts for 2024",
+    "run_id": "a53a1c17-82d1-4d89-b575-419dd9f39585",
+    "rows": [
+      [
+        "2024-01-01",
+        113,
+        15
+      ],
+      [
+        "2024-02-01",
+        90,
+        12
+      ],
+      [
+        "2024-03-01",
+        24,
+        2
+      ],
+      [
+        "2024-04-01",
+        12,
+        3
+      ],
+      [
+        "2024-05-01",
+        1,
+        0
+      ]
+    ],
+    "result_fingerprint": "a04dc8b6a25ab490c05024960c73580eac6076d57a2e54aba10d917d89b11c23"
+  },
+  {
+    "case": "live_specialist_model_approval",
+    "run_id": "37fc3353-6d9c-4a74-ba7a-5c53061763c9",
+    "result": {
+      "rows": [
+        [
+          10
+        ]
+      ],
+      "columns": [
+        "products_below_threshold"
+      ],
+      "numeric": [
+        0
+      ],
+      "truncated": false,
+      "elapsed_ms": 41.48
+    },
+    "model_calls": [
+      {
+        "model": "sqlcoder7",
+        "stage": "draft",
+        "elapsed_ms": 22436.87,
+        "total_tokens": 373,
+        "prompt_tokens": 346,
+        "completion_tokens": 27
+      }
+    ],
+    "evidence": "e02efec40e104bb4a0d4c1e4a652cf57488e977e0808a40baa99beef61d78647"
+  },
+  {
+    "case": "cancel_model_request",
+    "run_id": "be7d2806-1024-4ff2-8598-f6d1ef3bec2f",
+    "result": "cancelled_before_query"
+  }
+]

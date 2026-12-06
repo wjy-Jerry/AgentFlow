@@ -2,6 +2,8 @@ from collections import Counter, defaultdict, deque
 from math import log
 import re
 
+from psycopg import sql
+
 from .warehouse import SYNONYMS
 
 STOP = set("a an as at by can for from how in is me of on or please show that the to was were what which with".split())
@@ -117,3 +119,15 @@ def render(metadata, descriptions=True):
         for table, columns in metadata.get("values", {}).items():
             chunks.extend(f"Observed {table}.{column}: {', '.join(values)}" for column, values in columns.items())
     return "\n".join(chunks)
+
+
+def ddl(metadata):
+    statements = []
+    for table in metadata["tables"]:
+        columns = ",\n    ".join(
+            sql.Identifier(column["name"]).as_string() + " " + column["type"]
+            for column in table["columns"]
+        )
+        statements.append("CREATE TABLE " + sql.Identifier(table["name"]).as_string() + " (\n    " + columns + "\n);")
+    statements.extend("-- " + relation["source"] + ": " + relation["definition"] for relation in metadata["relationships"])
+    return "\n".join(statements)

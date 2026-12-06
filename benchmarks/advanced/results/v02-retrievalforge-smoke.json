@@ -1,0 +1,33 @@
+[
+  {
+    "dataset": "california_schools",
+    "snapshot": "5ea987e863d99602b8653fb323e4a2b24eb7a8f1c5d49d4b123ad360ef57e4a1",
+    "rf_ranked": [
+      "satscores",
+      "schools",
+      "frpm"
+    ]
+  },
+  {
+    "dataset": "debit_card_specializing",
+    "snapshot": "71a3a24e5c81004915b07733a7372a146e6359ec20f9cf9cb7f8a88b93d1ac92",
+    "rf_ranked": [
+      "customers",
+      "products",
+      "gasstations",
+      "yearmonth",
+      "transactions_1k"
+    ]
+  },
+  {
+    "dataset": "formula_1",
+    "snapshot": "c5573857c12b917bbec876a78f864f80d8789057ec965ef848b561370e161c51",
+    "rf_ranked": [
+      "circuits",
+      "seasons",
+      "constructors",
+      "races",
+      "status"
+    ]
+  }
+]

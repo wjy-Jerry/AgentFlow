@@ -1,0 +1,154 @@
+[
+  {
+    "question_id": 5,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 6,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 7,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 9,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 13,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 17,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 27,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 33,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 38,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 39,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 149,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 151,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 152,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 153,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 154,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 157,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 158,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 159,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 160,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 162,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 242,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 247,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 254,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 0,
+    "failure_type": "PolicyError"
+  },
+  {
+    "question_id": 263,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 265,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 0,
+    "failure_type": "PolicyError"
+  },
+  {
+    "question_id": 272,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 273,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 275,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 280,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  },
+  {
+    "question_id": 289,
+    "official_reference_self_match": 1,
+    "runtime_policy_round_trip_match": 1
+  }
+]

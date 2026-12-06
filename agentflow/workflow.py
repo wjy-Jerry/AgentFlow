@@ -74,6 +74,19 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
         profile = chosen(state)
         if not profile:
             return {"error_code": "model_unavailable", "feedback": "The selected model profile is unavailable."}
+        if profile.protocol == "sqlcoder":
+            context = state["linked"]
+            if not re.search(r"\b(revenue|retention|conversion|quantity|orders?|products?|count|average|inventory|total|customers?|suppliers?|sales|compare)\b|营收|留存|订单|库存", state["question"], re.IGNORECASE):
+                return {"clarification": "Which business metric and grouping should the report use?"}
+            intent = {
+                "tables": [table["name"] for table in context["tables"]],
+                "measures": list(context["metrics"]),
+                "steps": ["Select the requested grain and metric from authorized relations.",
+                          *[f'Join {rel["source"]} to {rel["target"]} using {rel["definition"]}'
+                            for rel in context["relationships"][:5]],
+                          "Validate the drafted SQL and obtain approval before execution."],
+            }
+            return {"intent": intent}
         intent, call, _ = sqlagent.plan(profile, state["question"], state["linked"], state.get("evidence", ""), cancelled)
         changes = call_state(state, call)
         if call.get("error") == "cancelled":

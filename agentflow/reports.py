@@ -23,7 +23,8 @@ def summarize(result):
     count = len(result["rows"])
     if not count:
         return "The query returned no results. Check the requested period and filters.", []
-    text = f"The query returned {count} row{'s' if count != 1 else ''} across {len(result['columns'])} columns."
+    column_count = len(result["columns"])
+    text = f"The query returned {count} row{'s' if count != 1 else ''} across {column_count} column{'s' if column_count != 1 else ''}."
     facts = []
     for index in result["numeric"][:3]:
         values = [(row_no, _number(row[index])) for row_no, row in enumerate(result["rows"])]

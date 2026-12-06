@@ -81,8 +81,30 @@ def plan(model, question, metadata, evidence="", cancelled=None):
     return request_model(model, INTENT, payload, Intent, "plan", cancelled, cap=320)
 
 
+def specialist_prompt(question, metadata, evidence=""):
+    return (
+        "### Task\nGenerate a SQL query to answer the following question: " + question
+        + "\n### Database Schema\n" + retrieval.ddl(metadata)
+        + ("\n### Evidence\n" + evidence if evidence else "")
+        + "\n### Answer\nGiven the database schema, here is the SQL query that answers the question:\n```sql\n"
+    )
+
+
 def draft(model, question, metadata, intent=None, *, evidence="", feedback="", previous_sql="",
           multi=False, descriptions=True, cancelled=None):
+    if model.protocol == "sqlcoder":
+        if feedback:
+            evidence = (evidence + "\nPrevious attempt: " + previous_sql[:1500] + "\nDatabase feedback: " + feedback[:300]).strip()
+        stage = "repair" if feedback else "draft"
+        try:
+            prediction, usage = providers.chat(
+                model, "", specialist_prompt(question, metadata, evidence), stage=stage,
+                structured=False, cancelled=cancelled
+            )
+        except providers.InferenceError as exc:
+            return None, {"stage": stage, "model": model.name, **exc.usage, "error": exc.code}, exc.partial
+        query = re.sub(r"^\s*```(?:sql)?\s*", "", prediction, flags=re.IGNORECASE).strip()
+        return Drafts(candidates=[query]), {"stage": stage, "model": model.name, **usage}, ""
     count = 2 if multi else 1
     system = (
         f"{BASE} Return an object with keys candidates (array of {count} one-line SELECT queries), "

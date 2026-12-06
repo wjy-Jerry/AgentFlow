@@ -1,0 +1,8 @@
+{
+  "device": "RTX 4060 Laptop, Vulkan1",
+  "model": "sqlcoder7-vulkan",
+  "offload_layers_requested": 99,
+  "dedicated_mib": 4641.07,
+  "shared_mib": 231.66,
+  "counter_instances": 2
+}

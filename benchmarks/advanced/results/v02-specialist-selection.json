@@ -1,0 +1,11 @@
+{
+  "model": "TheBloke/sqlcoder-7B-GGUF",
+  "revision": "144bf062e825baf76764546718f940f70b1a0302",
+  "selection": "3/6 held development cases under its documented SQL-only prompt. Additional specialist arm on unchanged frozen BIRD PostgreSQL sample and enterprise holdout.",
+  "backend": "llama.cpp b13023, native CPU, 8 threads, context 3072, Q4_K_M, temperature zero, cap 640",
+  "production_protocol": "Raw completion behind allowlisted profile; structural plan when complex, scoped SQL validation, mandatory approval, bounded feedback repair.",
+  "CPU pilot": "Preserved all completed CPU inference rows. The raw BIRD arm was restarted from case one on Vulkan to finish the preregistered 30 cases without mixing the two latency configurations.",
+  "BIRD backend": "llama.cpp b13023 Vulkan1 RTX 4060 Laptop, full GPU offload, Q4_K_M, context 3072, one slot",
+  "enterprise backend": "llama.cpp b13023 CPU eight threads, Q4_K_M, context 3072",
+  "sha256": "ab3874dec74ea99f8ff3a01095243fa6dd15c8de80a668917cc3b564d8bb826a"
+}

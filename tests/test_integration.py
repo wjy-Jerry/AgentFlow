@@ -113,3 +113,19 @@ def test_explicit_other_schema_request_is_rejected(workspace):
     job = submit(client, reviewer, "Show the wholesale schema's orders table", approval=False)["id"]
     output = wait(client, reviewer, job, "failed")["output"]
     assert output["code"] == "source_scope"
+
+
+def test_registered_read_only_source_and_advanced_funnel(workspace):
+    client, tokens = workspace
+    reviewer = auth(tokens)
+    status = client.post("/api/catalog/validate", headers=reviewer)
+    assert status.status_code == 200, status.text
+    assert status.json()["read_only"] and status.json()["dialect"] == "postgresql"
+
+    created = submit(client, reviewer, "Show the 2025 conversion funnel by attribution channel", approval=False)
+    output = wait(client, reviewer, created["id"], "completed")["output"]
+    assert output["result"]["rows"] == [
+        ["email", 600, 360, 110], ["organic", 600, 360, 109],
+        ["partner", 600, 360, 109], ["search", 600, 360, 109],
+    ]
+    assert output["verified"] and len(output["result_fingerprint"]) == 64

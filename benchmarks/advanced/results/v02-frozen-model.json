@@ -1,0 +1,52 @@
+{
+  "selected_alias": "qwen7",
+  "development": {
+    "qwen15": {
+      "n": 6,
+      "ex_or_result_correct": 0,
+      "execution_success": 0,
+      "end_to_end_success": 0,
+      "schema_recall": 1.0,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 7456,
+      "calls": 6,
+      "mean_calls": 1,
+      "p50_s": 5.307,
+      "p95_s": 6.128
+    },
+    "qwen7": {
+      "n": 6,
+      "ex_or_result_correct": 0,
+      "execution_success": 0,
+      "end_to_end_success": 0,
+      "schema_recall": 1.0,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 5265,
+      "calls": 6,
+      "mean_calls": 1,
+      "p50_s": 3.362,
+      "p95_s": 7.03
+    }
+  },
+  "protocol_sha256": "edb19c9ee6668838505516ef76c6c2f588952ea6f97dfcd3a6b406da9689a284",
+  "runtime": "llama.cpp b13023, Vulkan1 RTX 4060 Laptop, 4096 context, one slot",
+  "profiles": {
+    "qwen15": {
+      "sha256": [
+        "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
+      ]
+    },
+    "qwen7": {
+      "revision": "13fb94bfda8c8cf22497dc57b78f391a9acb426a",
+      "sha256": [
+        "89f120544682078148c5a86117de9af3a65c339111262f2d3ff01d80d48b14be",
+        "0183b3c850cfa96c31082c3af0123115300d3f62798c4448fa8f57bd0eac05e0"
+      ]
+    }
+  },
+  "grammar": "JSON Schema, temperature 0, 640 draft tokens, 320 plan tokens"
+}

@@ -50,7 +50,7 @@ function ResultView({ result }: { result: Result }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return <div className="card result-card">
-    <div className="card-head"><div><h2>Query result</h2><span className="muted">{result.rows.length} rows · {result.elapsed_ms} ms {result.truncated && '· capped result'}</span></div>
+    <div className="card-head"><div><h2>Query result</h2><span className="muted">{result.rows.length} {result.rows.length === 1 ? 'row' : 'rows'} · {result.elapsed_ms} ms {result.truncated && '· capped result'}</span></div>
       <button className="secondary" onClick={download}><ArrowDownToLine size={15}/> CSV</button></div>
     {canChart && <div className="result-tools"><div className="segmented">
       <button className={view === 'chart' ? 'selected' : ''} onClick={() => setView('chart')}><BarChart3 size={15}/> Chart</button>
@@ -148,7 +148,12 @@ function App() {
   const pendingSql = job?.status === 'waiting' ? job.output?.sql : undefined;
   useEffect(() => { setEdited(pendingSql || ''); setAnswer(''); }, [pendingSql, job?.output?.interrupt_id]);
 
-  function openRun(id: string) {
+  function openRun(id: string, existing?: Job) {
+    if (existing) {
+      setQuestion(existing.question);
+      setMode(existing.mode);
+      setModel(existing.model_profile || '');
+    }
     if (id !== runId) {
       setEvents([]); setConnection(''); setJob(null); setRunId(id); setTab('activity');
     }
@@ -282,7 +287,7 @@ function App() {
       </>}
       {['Run history', 'Approvals'].includes(page) && <><div className="heading"><div><h1>{page}</h1><p>{page === 'Approvals' ? 'Open a pending run to review SQL or answer a clarification.' : 'Open a previous run to inspect its results and event history.'}</p></div><button className="secondary" onClick={refreshHistory}>Refresh</button></div>
         <section className="card table-wrap"><table><thead><tr><th>Question</th><th>Status</th><th>Mode</th><th>Started</th><th>Run</th></tr></thead><tbody>
-          {historyRows.map(item => <tr key={item.id}><td>{item.question}</td><td><span className={'status ' + item.status}>{item.status}</span></td><td>{item.mode}</td><td>{formatDate(item.created_at)}</td><td><button className="secondary" onClick={() => openRun(item.id)}>Open <ArrowRight size={14}/></button></td></tr>)}
+          {historyRows.map(item => <tr key={item.id}><td>{item.question}</td><td><span className={'status ' + item.status}>{item.status}</span></td><td>{item.mode}</td><td>{formatDate(item.created_at)}</td><td><button className="secondary" onClick={() => openRun(item.id, item)}>Open <ArrowRight size={14}/></button></td></tr>)}
           {!historyRows.length && <tr><td colSpan={5}>No runs to display.</td></tr>}
         </tbody></table></section></>}
       {page === 'Data catalog' && <><div className="heading"><div><h1>Data catalog</h1><p>Live schema metadata, business definitions, and data quality.</p>{connectionStatus && <p role="status">{connectionStatus}</p>}</div>

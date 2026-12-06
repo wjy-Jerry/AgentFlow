@@ -1,0 +1,132 @@
+{
+  "comparisons": [
+    {
+      "suite": "development",
+      "variant": "full",
+      "model": "qwen15-vulkan",
+      "correct": 0,
+      "n": 6,
+      "p95_s": 6.128
+    },
+    {
+      "suite": "development",
+      "variant": "full",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 6,
+      "p95_s": 7.03
+    },
+    {
+      "suite": "development",
+      "variant": "sqlcoder",
+      "model": "sqlcoder7",
+      "correct": 3,
+      "n": 6,
+      "p95_s": 19.662
+    },
+    {
+      "suite": "enterprise",
+      "variant": "guided",
+      "model": "Guided",
+      "correct": 0,
+      "n": 12,
+      "p95_s": 0.411
+    },
+    {
+      "suite": "enterprise",
+      "variant": "workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 12,
+      "p95_s": 15.545
+    },
+    {
+      "suite": "enterprise",
+      "variant": "workflow",
+      "model": "sqlcoder7",
+      "correct": 0,
+      "n": 12,
+      "p95_s": 64.698
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "direct",
+      "model": "qwen15-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 6.378
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "full",
+      "model": "qwen15-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 6.406
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "full",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 4.203
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "retrieval",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 4.898
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "rf_retrieval",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 9.112
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 11.686
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "without_repair",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 9.528
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "single_candidate",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 13.161
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "sqlcoder",
+      "model": "sqlcoder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 7.665
+    },
+    {
+      "suite": "BIRD PostgreSQL",
+      "variant": "workflow",
+      "model": "sqlcoder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 13.449
+    }
+  ]
+}

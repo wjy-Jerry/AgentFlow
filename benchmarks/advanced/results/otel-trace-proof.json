@@ -1,0 +1,199 @@
+[
+  {
+    "case": "live_specialist_model_approval",
+    "run_id": "37fc3353-6d9c-4a74-ba7a-5c53061763c9",
+    "trace_id": "0xd6094f4449c869dca75e230b545be4a1",
+    "spans": [
+      {
+        "name": "agentflow.http",
+        "span_id": "0xfaf70af0aacfc288",
+        "parent_id": null,
+        "attributes": {
+          "http.request.method": "POST",
+          "http.route": "/api/jobs",
+          "http.response.status_code": 202
+        }
+      },
+      {
+        "name": "agentflow.node.classify",
+        "span_id": "0x450cd5237831286f",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 0.01
+        }
+      },
+      {
+        "name": "agentflow.node.discover",
+        "span_id": "0x33628f0f573e61b8",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 290.3
+        }
+      },
+      {
+        "name": "agentflow.node.link",
+        "span_id": "0xcb80ee3394a4ef4a",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 278.25
+        }
+      },
+      {
+        "name": "agentflow.node.design",
+        "span_id": "0x77783b283a008a8c",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 1.11
+        }
+      },
+      {
+        "name": "agentflow.model.draft",
+        "span_id": "0x4513fca3b5a567e7",
+        "parent_id": "0x80c7a18d4608df95",
+        "attributes": {
+          "gen_ai.request.model": "sqlcoder7",
+          "agentflow.model.elapsed_ms": 22436.87,
+          "gen_ai.usage.input_tokens": 346,
+          "gen_ai.usage.output_tokens": 27
+        }
+      },
+      {
+        "name": "agentflow.node.draft",
+        "span_id": "0x80c7a18d4608df95",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 22439.7
+        }
+      },
+      {
+        "name": "agentflow.node.validate",
+        "span_id": "0xaf160297a51b294c",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 1.36
+        }
+      },
+      {
+        "name": "agentflow.node.review",
+        "span_id": "0xc50acf32d8142db5",
+        "parent_id": "0xc1d98fab4af1978e",
+        "attributes": {}
+      },
+      {
+        "name": "agentflow.workflow",
+        "span_id": "0xc1d98fab4af1978e",
+        "parent_id": "0xfaf70af0aacfc288",
+        "attributes": {
+          "agentflow.job.id": "37fc3353-6d9c-4a74-ba7a-5c53061763c9"
+        }
+      },
+      {
+        "name": "agentflow.node.review",
+        "span_id": "0x6c4bda51012164bc",
+        "parent_id": "0x27fe9b8655645d36",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 0.02
+        }
+      },
+      {
+        "name": "agentflow.node.query",
+        "span_id": "0x4d574876c9d6d617",
+        "parent_id": "0x27fe9b8655645d36",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 42.41
+        }
+      },
+      {
+        "name": "agentflow.node.analyze",
+        "span_id": "0x10081607d75e6539",
+        "parent_id": "0x27fe9b8655645d36",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 0.08
+        }
+      },
+      {
+        "name": "agentflow.node.verify",
+        "span_id": "0x18ad2ad5ed91cf51",
+        "parent_id": "0x27fe9b8655645d36",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 0.07
+        }
+      },
+      {
+        "name": "agentflow.workflow",
+        "span_id": "0x27fe9b8655645d36",
+        "parent_id": "0xfaf70af0aacfc288",
+        "attributes": {
+          "agentflow.job.id": "37fc3353-6d9c-4a74-ba7a-5c53061763c9"
+        }
+      }
+    ]
+  },
+  {
+    "case": "cancel_model_request",
+    "run_id": "be7d2806-1024-4ff2-8598-f6d1ef3bec2f",
+    "trace_id": "0xed365593ade31271aa7720012b4a8255",
+    "spans": [
+      {
+        "name": "agentflow.http",
+        "span_id": "0xb9719b3c13cfa555",
+        "parent_id": null,
+        "attributes": {
+          "http.request.method": "POST",
+          "http.route": "/api/jobs",
+          "http.response.status_code": 202
+        }
+      },
+      {
+        "name": "agentflow.node.classify",
+        "span_id": "0xf4ec60c38f5dffc7",
+        "parent_id": "0x8b14b5ff23f2b015",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 0.0
+        }
+      },
+      {
+        "name": "agentflow.node.discover",
+        "span_id": "0xd5ffca6ceefe6e7a",
+        "parent_id": "0x8b14b5ff23f2b015",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 115.59
+        }
+      },
+      {
+        "name": "agentflow.node.link",
+        "span_id": "0x9369a68a5beb0b97",
+        "parent_id": "0x8b14b5ff23f2b015",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 170.16
+        }
+      },
+      {
+        "name": "agentflow.model.plan",
+        "span_id": "0x726054364f4fb30c",
+        "parent_id": "0x4b745d0582024265",
+        "attributes": {
+          "gen_ai.request.model": "qwen-coder7-vulkan",
+          "error.type": "cancelled",
+          "agentflow.model.elapsed_ms": 909.36
+        }
+      },
+      {
+        "name": "agentflow.node.design",
+        "span_id": "0x4b745d0582024265",
+        "parent_id": "0x8b14b5ff23f2b015",
+        "attributes": {
+          "agentflow.node.elapsed_ms": 951.21
+        }
+      },
+      {
+        "name": "agentflow.workflow",
+        "span_id": "0x8b14b5ff23f2b015",
+        "parent_id": "0xb9719b3c13cfa555",
+        "attributes": {
+          "agentflow.job.id": "be7d2806-1024-4ff2-8598-f6d1ef3bec2f"
+        }
+      }
+    ]
+  }
+]
