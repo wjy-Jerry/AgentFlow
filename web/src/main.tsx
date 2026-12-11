@@ -27,11 +27,15 @@ function Brand() {
 function ResultView({ result }: { result: Result }) {
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const [metric, setMetric] = useState(result.numeric[0] ?? 0);
-  const points = result.rows.slice(0, 12).map((row, index) => {
+  const displayedRows = result.rows.slice(0, 12);
+  const dimension = result.columns.findIndex((_, index) => !result.numeric.includes(index));
+  const labels = displayedRows.map(row => display(row[dimension] ?? null));
+  const canChart = result.numeric.length > 0 && dimension >= 0 && labels.length > 0
+    && new Set(labels).size === labels.length;
+  const points = displayedRows.map((row, index) => {
     const value = row[metric] === null ? NaN : Number(row[metric]);
-    return { index, label: display(row[0]), value };
+    return { index, label: labels[index], value };
   }).filter(point => Number.isFinite(point.value));
-  const canChart = result.numeric.length > 0 && result.columns.length > 1 && !result.numeric.includes(0) && points.length > 0;
   const high = Math.max(0, ...points.map(point => point.value));
   const low = Math.min(0, ...points.map(point => point.value));
   const span = high - low || 1;
@@ -56,11 +60,12 @@ function ResultView({ result }: { result: Result }) {
       <button className={view === 'chart' ? 'selected' : ''} onClick={() => setView('chart')}><BarChart3 size={15}/> Chart</button>
       <button className={view === 'table' ? 'selected' : ''} onClick={() => setView('table')}><Table2 size={15}/> Table</button>
     </div>{view === 'chart' && <label className="metric-select">Metric <select value={metric} onChange={event => setMetric(Number(event.target.value))}>{result.numeric.map(index => <option key={index} value={index}>{result.columns[index]}</option>)}</select></label>}</div>}
-    {canChart && view === 'chart' ? <div className="chart" aria-label={'Bar chart of ' + result.columns[metric]}>
+    {canChart && view === 'chart' && !points.length ? <p className="footnote">No numeric values for this metric in the displayed rows.</p>
+    : canChart && view === 'chart' ? <div className="chart" aria-label={'Bar chart of ' + result.columns[metric]}>
       {points.map(point => <div className="bar-column" key={point.index}>
         <div className="bar-track"><div className="axis" style={{ bottom: (-low / span * 100) + '%' }}/>
           <button aria-label={point.label + ': ' + point.value} className="bar"
-            style={{ height: Math.max(Math.abs(point.value) / span * 100, 1) + '%', bottom: ((Math.min(point.value, 0) - low) / span * 100) + '%' }}>
+            style={{ height: (Math.abs(point.value) / span * 100) + '%', bottom: ((Math.min(point.value, 0) - low) / span * 100) + '%' }}>
             <span>{point.label} · {new Intl.NumberFormat().format(point.value)}</span></button></div>
         <small title={point.label}>{point.label}</small></div>)}
     </div> : <div className="table-wrap"><table><thead><tr>{result.columns.map((name, index) => <th key={index}>{name}</th>)}</tr></thead>

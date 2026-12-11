@@ -1,0 +1,116 @@
+{
+  "comparisons": [
+    {
+      "suite": "v0.3 · BIRD 30",
+      "variant": "v0.2 replay workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 18.25
+    },
+    {
+      "suite": "v0.3 · BIRD 30",
+      "variant": "v0.2 replay direct",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 22.541
+    },
+    {
+      "suite": "v0.3 · commerce development",
+      "variant": "workflow",
+      "model": "qwen3-4b-instruct-2507",
+      "correct": 3,
+      "n": 6,
+      "p95_s": 47.116
+    },
+    {
+      "suite": "v0.3 · commerce development",
+      "variant": "workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 3,
+      "n": 6,
+      "p95_s": 17.863
+    },
+    {
+      "suite": "v0.3 · BIRD 30",
+      "variant": "workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 30,
+      "p95_s": 34.921
+    },
+    {
+      "suite": "v0.3 · BIRD holdout",
+      "variant": "workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 16,
+      "p95_s": 28.062
+    },
+    {
+      "suite": "v0.3 · BIRD holdout",
+      "variant": "direct_sql",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 16,
+      "p95_s": 19.816
+    },
+    {
+      "suite": "v0.3 · BIRD holdout",
+      "variant": "without_repair",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 16,
+      "p95_s": 14.293
+    },
+    {
+      "suite": "v0.3 · BIRD holdout",
+      "variant": "without_linking",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 16,
+      "p95_s": 42.18
+    },
+    {
+      "suite": "v0.3 · BIRD holdout",
+      "variant": "with_plan",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 16,
+      "p95_s": 37.973
+    },
+    {
+      "suite": "v0.3 · enterprise regression",
+      "variant": "workflow",
+      "model": "qwen-coder7-vulkan",
+      "correct": 0,
+      "n": 12,
+      "p95_s": 40.995
+    },
+    {
+      "suite": "v0.3 · supplemental development",
+      "variant": "workflow",
+      "model": "qwen3.5-9b",
+      "correct": 6,
+      "n": 6,
+      "p95_s": 15.456
+    },
+    {
+      "suite": "v0.3 · supplemental BIRD holdout",
+      "variant": "workflow",
+      "model": "qwen3.5-9b",
+      "correct": 1,
+      "n": 16,
+      "p95_s": 128.741
+    },
+    {
+      "suite": "v0.3 · supplemental BIRD holdout",
+      "variant": "direct_sql",
+      "model": "qwen3.5-9b",
+      "correct": 1,
+      "n": 16,
+      "p95_s": 31.589
+    }
+  ]
+}

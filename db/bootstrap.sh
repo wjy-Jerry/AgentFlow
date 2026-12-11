@@ -20,6 +20,8 @@ CREATE SCHEMA retail;
 CREATE SCHEMA wholesale;
 ALTER ROLE af_retail IN DATABASE agentflow_warehouse SET default_transaction_read_only = on;
 ALTER ROLE af_wholesale IN DATABASE agentflow_warehouse SET default_transaction_read_only = on;
+ALTER ROLE af_retail IN DATABASE agentflow_warehouse SET temp_file_limit = '64MB';
+ALTER ROLE af_wholesale IN DATABASE agentflow_warehouse SET temp_file_limit = '64MB';
 SET search_path = retail;
 \set order_count 2400
 \ir 002_commerce.sql

@@ -6,7 +6,9 @@ AgentFlow is a PostgreSQL data analysis workbench. Ask a commerce question, revi
 
 [Advanced evaluation](docs/advanced-verification.md) · [Versioned experiments](benchmarks/advanced/) · [v0.2 operations](docs/advanced-operations.md) · [Live SQLCoder screenshot](docs/media/workbench-v02-model.png)
 
-The frozen PostgreSQL BIRD slice yielded 0/30 EX across the tested variants. The release includes the failed predictions, scoring controls, and raw resource measurements.
+The v0.2 frozen PostgreSQL BIRD slice yielded 0/30 EX across the tested variants. That release includes the failed predictions, scoring controls, and raw resource measurements.
+
+The v0.3 evaluation candidate revisits this slice and adds a database-disjoint PostgreSQL holdout, a one-call baseline and module ablations. See the [candidate experiment report](docs/v03-experiment.md) and [operating limits](docs/advanced-operations.md#v03-candidate).
 
 ![AgentFlow v0.2 workbench showing a real database result and run history](docs/media/workbench-v02.png)
 

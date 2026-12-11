@@ -10,6 +10,7 @@ import sqlglot
 from psycopg import sql
 from psycopg.rows import dict_row
 from sqlglot import exp
+from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
 from .settings import Source
@@ -24,6 +25,9 @@ FUNCTIONS = {
     "ARRAY_AGG", "CONCAT", "DATE", "DATE_ADD", "FIRST_VALUE", "INTERVAL", "LENGTH", "PERCENT_RANK",
     "POWER", "REPLACE", "SIGN", "STDDEV", "STDDEV_POP", "STRING_AGG", "TO_CHAR", "TIME_TO_STR",
     "VARIANCE", "TO_DATE", "DATE_DIFF", "COUNT_IF", "BOOL_AND", "BOOL_OR", "SPLIT_PART", "REGEXP_LIKE",
+    "CUME_DIST", "LAST_VALUE", "NTH_VALUE", "NTILE", "PERCENTILE_CONT", "PERCENTILE_DISC",
+    "STDDEV_SAMP", "VAR_POP", "VAR_SAMP", "DATE_BIN", "MAKE_DATE", "AGE", "CHAR_LENGTH",
+    "BTRIM", "LTRIM", "RTRIM", "REGEXP_REPLACE", "TO_NUMBER",
 }
 METRICS = {
     "recognized_revenue": "USD before tax and shipping, sum(order_items.quantity * order_items.unit_price) on paid orders only.",
@@ -37,12 +41,17 @@ class PolicyError(ValueError):
 
 
 @contextmanager
-def reader(source: Source):
+def reader(source: Source, *, include_schema: bool = True):
     with psycopg.connect(source.dsn, connect_timeout=4) as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         conn.execute("SET LOCAL statement_timeout = '3500ms'")
         conn.execute("SET LOCAL lock_timeout = '750ms'")
-        conn.execute(sql.SQL("SET LOCAL search_path = pg_catalog, {}").format(sql.Identifier(source.schema)))
+        conn.execute("SET LOCAL work_mem = '4MB'")
+        conn.execute("SET LOCAL max_parallel_workers_per_gather = 0")
+        if include_schema:
+            conn.execute(sql.SQL("SET LOCAL search_path = pg_catalog, {}, pg_temp").format(sql.Identifier(source.schema)))
+        else:
+            conn.execute("SET LOCAL search_path = pg_catalog, pg_temp")
         yield conn
 
 
@@ -55,7 +64,7 @@ def catalog(source: Source) -> dict:
                    NOT a.attnotnull AS nullable
             FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
-            WHERE n.nspname=%s AND c.relkind='r' AND has_table_privilege(c.oid,'SELECT')
+            WHERE n.nspname=%s AND c.relkind IN ('r', 'p') AND has_table_privilege(c.oid,'SELECT')
             ORDER BY c.relname,a.attnum
         """, (source.schema,))
         tables = {}
@@ -65,6 +74,18 @@ def catalog(source: Source) -> dict:
                 "name": row["column_name"], "type": row["type"],
                 "description": row["column_description"], "nullable": row["nullable"],
             })
+        cur.execute("""
+            SELECT c.relname AS table_name, array_agg(a.attname ORDER BY k.position) AS columns
+            FROM pg_constraint p JOIN pg_class c ON c.oid=p.conrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            CROSS JOIN LATERAL unnest(p.conkey) WITH ORDINALITY AS k(attnum, position)
+            JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum=k.attnum
+            WHERE p.contype='p' AND n.nspname=%s AND has_table_privilege(c.oid, 'SELECT')
+            GROUP BY c.relname
+        """, (source.schema,))
+        for key in cur.fetchall():
+            if key["table_name"] in tables:
+                tables[key["table_name"]]["primary_key"] = key["columns"]
         cur.execute("""
             SELECT a.relname AS source, b.relname AS target, pg_get_constraintdef(f.oid) AS definition
             FROM pg_constraint f JOIN pg_class a ON a.oid=f.conrelid
@@ -81,7 +102,8 @@ def catalog(source: Source) -> dict:
                 "conversion_funnel": "Count distinct session_id for view, cart and purchase. Attribute time filters to commerce_events.occurred_on. Each stage is a distinct-session count.",
                 "historical_paid_revenue": "Sum sales_history.revenue_usd where status = 'paid'. sales_history spans 2024 and 2025. orders and order_items are the original 2025 checkout facts.",
             })
-        return {"tables": list(tables.values()), "relationships": cur.fetchall(), "metrics": metrics, "dialect": "postgresql"}
+        relationships = [edge for edge in cur.fetchall() if edge["source"] in tables and edge["target"] in tables]
+        return {"tables": list(tables.values()), "relationships": relationships, "metrics": metrics, "dialect": "postgresql"}
 
 
 def value_hints(source, metadata, question):
@@ -172,7 +194,7 @@ def validate(query: str, schema: str, tables: set[str]) -> str:
         raise PolicyError("SQL could not be parsed as PostgreSQL.") from exc
     if len(statements) != 1 or not isinstance(statements[0], (exp.Select, exp.SetOperation)):
         raise PolicyError("Submit exactly one SELECT statement.")
-    tree = statements[0]
+    tree = normalize_identifiers(statements[0], dialect="postgres")
     if any(tree.find(kind) is not None for kind in (exp.DDL, exp.DML, exp.Into, exp.Lock, exp.Command, exp.Parameter, exp.Placeholder)):
         raise PolicyError("Only read-only SELECT expressions are allowed.")
     if any(with_.args.get("recursive") for with_ in tree.find_all(exp.With)):
@@ -208,7 +230,7 @@ def validate(query: str, schema: str, tables: set[str]) -> str:
 def execute(source: Source, query: str, tables: set[str]) -> dict:
     canonical = validate(query, source.schema, tables)
     started = perf_counter()
-    with reader(source) as conn:
+    with reader(source, include_schema=False) as conn:
         cur = conn.execute(sql.SQL("SELECT * FROM ({}) AS af_result LIMIT {}").format(
             sql.SQL(canonical), sql.Literal(ROW_LIMIT + 1)
         ), prepare=True)

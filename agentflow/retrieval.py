@@ -9,10 +9,11 @@ from .warehouse import SYNONYMS
 STOP = set("a an as at by can for from how in is me of on or please show that the to was were what which with".split())
 METRIC_TERMS = {
     "recognized_revenue": "recognized revenue paid sales net revenue usd gross merchandise 营收 销售",
-    "paid_orders": "paid order orders count purchases 订单",
+    "paid_orders": "paid 订单",
     "low_stock": "stock shortage low inventory replenishment 补货 库存",
     "monthly_retention": "retention cohort retained repeat comeback 留存 复购",
     "conversion_funnel": "conversion funnel visitor session cart checkout purchase 转化 漏斗",
+    "historical_paid_revenue": "historical history 历史",
 }
 
 
@@ -64,7 +65,8 @@ def link(question, metadata, limit=5, evidence="", values=None):
         columns = table["columns"]
         weighted = Counter(terms(name) * 5)
         weighted.update(terms(table.get("description") or ""))
-        weighted.update(terms(SYNONYMS.get(name, "")) * 2)
+        if metadata["metrics"]:
+            weighted.update(terms(SYNONYMS.get(name, "")) * 2)
         for column in columns:
             weighted.update(terms(column["name"]) * 2)
             weighted.update(terms(column.get("description") or ""))
@@ -80,9 +82,13 @@ def link(question, metadata, limit=5, evidence="", values=None):
         )
         ranks.append((score, name))
     ranked = [name for score, name in sorted(ranks, key=lambda pair: (-pair[0], pair[1])) if score > 0]
-    selected = bridges(ranked[:limit], metadata["relationships"]) if ranked else set(documents)
+    if len(tables) <= limit:
+        selected = set(documents)
+    else:
+        selected = bridges(ranked[:limit], metadata["relationships"]) if ranked else set(documents)
     linked = []
-    for table in tables:
+    table_order = {name: index for index, name in enumerate(ranked)}
+    for table in sorted(tables, key=lambda item: table_order.get(item["name"], len(ranked))):
         if table["name"] in selected:
             columns = sorted(
                 table["columns"],
@@ -99,12 +105,18 @@ def link(question, metadata, limit=5, evidence="", values=None):
     }
 
 
-def render(metadata, descriptions=True):
+def render(metadata, descriptions=True, *, quoted=False):
+    def identifier(name):
+        return sql.Identifier(name).as_string() if quoted else name
+
     chunks = []
     for table in metadata["tables"]:
         name = table["name"]
-        columns = ", ".join(f'{column["name"]}: {column["type"]}' for column in table["columns"])
-        chunks.append(f"{name}({columns})")
+        columns = ", ".join(f'{identifier(column["name"])}: {column["type"]}' for column in table["columns"])
+        suffix = ""
+        if quoted and table.get("primary_key"):
+            suffix = " PK (" + ", ".join(map(identifier, table["primary_key"])) + ")"
+        chunks.append(f"{identifier(name)}({columns}){suffix}")
         if descriptions:
             explanations = [
                 f'{column["name"]}: {column["description"][:180]}' for column in table["columns"] if column.get("description")
@@ -124,10 +136,27 @@ def render(metadata, descriptions=True):
 def ddl(metadata):
     statements = []
     for table in metadata["tables"]:
-        columns = ",\n    ".join(
+        fields = [
             sql.Identifier(column["name"]).as_string() + " " + column["type"]
             for column in table["columns"]
-        )
+        ]
+        if table.get("primary_key"):
+            fields.append("PRIMARY KEY (" + ", ".join(sql.Identifier(name).as_string() for name in table["primary_key"]) + ")")
+        fields.extend(edge["definition"] for edge in metadata["relationships"] if edge["source"] == table["name"])
+        columns = ",\n    ".join(fields)
         statements.append("CREATE TABLE " + sql.Identifier(table["name"]).as_string() + " (\n    " + columns + "\n);")
-    statements.extend("-- " + relation["source"] + ": " + relation["definition"] for relation in metadata["relationships"])
     return "\n".join(statements)
+
+
+def business_context(metadata):
+    lines = [f"{key}: {value}" for key, value in metadata["metrics"].items()]
+    for table in metadata["tables"]:
+        name = table["name"]
+        if table.get("description"):
+            lines.append(f'{name}: {table["description"][:160]}')
+        for column in table["columns"]:
+            if column.get("description"):
+                lines.append(f'{name}.{column["name"]}: {column["description"][:120]}')
+    for table, columns in metadata.get("values", {}).items():
+        lines.extend(f"{table}.{column}: {', '.join(values)}" for column, values in columns.items())
+    return "\n".join(lines)
