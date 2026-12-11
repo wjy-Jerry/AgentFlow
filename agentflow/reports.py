@@ -22,6 +22,8 @@ def _number(value):
 def summarize(result):
     count = len(result["rows"])
     if not count:
+        if result["truncated"]:
+            return "The result exceeded the display size limit before any row could be shown.", []
         return "The query returned no results. Check the requested period and filters.", []
     column_count = len(result["columns"])
     text = f"The query returned {count} row{'s' if count != 1 else ''} across {column_count} column{'s' if column_count != 1 else ''}."

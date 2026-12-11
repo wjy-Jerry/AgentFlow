@@ -17,6 +17,7 @@ class State(TypedDict, total=False):
     mode: str
     model_profile: str
     approval_required: bool
+    allow_clarification: bool
     classification: str
     catalog: dict
     linked: dict
@@ -37,6 +38,7 @@ class State(TypedDict, total=False):
     result_fingerprint: str
     verified: bool
     node_ms: float
+    sqlstate: str
 
 
 def build(source: Source, checkpointer, registered_schemas: set[str], *,
@@ -63,7 +65,10 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
             warehouse.value_hints(source, state["catalog"], state["question"])
             if options.values and state["mode"] == "model" else {}
         )
-        context = retrieval.link(state["question"], state["catalog"], evidence=state.get("evidence", ""), values=values)
+        context = (
+            retrieval.link(state["question"], state["catalog"], evidence=state.get("evidence", ""), values=values)
+            if options.linked_context else {**state["catalog"], "values": values}
+        )
         return {"linked": context, "intent": {}, "clarification": ""}
 
     def call_state(state, event):
@@ -92,7 +97,7 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
         if call.get("error") == "cancelled":
             return {**changes, "cancelled": True}
         if intent:
-            return {**changes, "intent": intent.model_dump(), "clarification": intent.clarification}
+            return {**changes, "intent": intent.model_dump(exclude={"clarification"})}
         # Generation still has full question and grounded context if planning times out or returns invalid JSON.
         return changes
 
@@ -101,7 +106,7 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
 
     def draft(state: State) -> dict:
         attempts = state.get("attempts", 0) + 1
-        base = {"attempts": attempts, "error_code": "", "feedback": "", "clarification": ""}
+        base = {"attempts": attempts, "error_code": "", "feedback": "", "clarification": "", "sqlstate": ""}
         if state["mode"] == "guided":
             proposal = planning.guided(state["question"])
             return {**base, **proposal.model_dump()}
@@ -110,35 +115,41 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
             return {**base, "error_code": "model_unavailable", "feedback": "The selected model profile is unavailable."}
         feedback = state.get("feedback", "") if attempts > 1 else ""
         context = state["linked"]
-        if attempts > 1:
-            context = {**state["catalog"], "values": context.get("values", {})}
+        if attempts > 1 and options.linked_context:
+            context = retrieval.link(state["question"], state["catalog"], limit=5 + 3 * (attempts - 1),
+                                     evidence=state.get("evidence", ""), values=context.get("values", {}))
+        if feedback and state.get("sqlstate"):
+            feedback = f'SQLSTATE {state["sqlstate"]}: {feedback}'
         proposal, call, partial = sqlagent.draft(
             profile, state["question"], context, state.get("intent"),
             evidence=state.get("evidence", ""), feedback=feedback, previous_sql=state.get("sql", ""),
-            multi=options.multi and attempts == 1 and sqlagent.complex_question(state["question"], context),
-            cancelled=cancelled,
+            allow_clarification=state.get("allow_clarification", True), cancelled=cancelled,
         )
         output = {**base, **call_state(state, call)}
         if call.get("error") == "cancelled":
             return {**output, "cancelled": True}
         if proposal is None:
-            return {**output, "error_code": "model_output", "feedback": "Model response: " + call["error"],
+            return {**output, "sql": "", "error_code": "model_output", "feedback": "Model response: " + call["error"],
                     "candidates": [*state.get("candidates", []), {"status": call["error"], "partial": partial[:1500]}]}
         if not proposal.candidates and proposal.clarification:
-            return {**output, "clarification": proposal.clarification}
+            return {**output, "sql": "", "clarification": proposal.clarification}
         sql, audit = sqlagent.choose(proposal.candidates, source.schema, table_names(state), state.get("intent"))
         history = [*state.get("candidates", []), *[{**candidate, "attempt": attempts} for candidate in audit]]
         if not sql:
             failure = audit[0].get("error", "No usable SELECT candidate.") if audit else "No SQL candidate was returned."
             return {**output, "candidates": history, "error_code": "sql_policy", "feedback": failure,
                     "sql": audit[0]["sql"] if audit else ""}
-        return {**output, "sql": sql, "metric": proposal.metric, "candidates": history}
+        if feedback and sql == state.get("sql"):
+            return {**output, "sql": sql, "candidates": history, "error_code": "sql_execution",
+                    "sqlstate": state.get("sqlstate", ""), "feedback": state["feedback"] + " The repair repeated the same SQL."}
+        return {**output, "sql": sql, "metric": proposal.metric or "Query for the requested analysis", "candidates": history}
 
     def clarify(state: State) -> dict:
         answer = interrupt({"type": "clarification", "question": state["clarification"] or "Which metric and breakdown do you need?"})
         if answer.get("action") != "answer":
             return {"cancelled": True}
-        return {"question": answer["answer"], "attempts": 0, "error_code": "", "feedback": ""}
+        return {"question": state["question"] + "\nUser clarification: " + answer["answer"],
+                "attempts": 0, "error_code": "", "feedback": "", "sql": ""}
 
     def validate(state: State) -> dict:
         try:
@@ -159,10 +170,14 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
             return {"result": result, "feedback": "", "error_code": ""}
         except warehouse.PolicyError as exc:
             return {"feedback": str(exc), "error_code": "sql_policy"}
-        except (psycopg.ProgrammingError, psycopg.DataError) as exc:
-            return {"feedback": exc.diag.message_primary or "PostgreSQL rejected the statement.", "error_code": "sql_execution"}
-        except psycopg.errors.QueryCanceled:
-            return {"feedback": "The PostgreSQL statement time limit was reached.", "error_code": "query_timeout"}
+        except (psycopg.errors.QueryCanceled, psycopg.errors.LockNotAvailable):
+            return {"feedback": "The PostgreSQL execution or lock time limit was reached.", "error_code": "query_timeout"}
+        except psycopg.DataError as exc:
+            return {"feedback": "Check casts, input types and arithmetic; PostgreSQL rejected a data operation.",
+                    "error_code": "sql_execution", "sqlstate": exc.sqlstate or ""}
+        except psycopg.ProgrammingError as exc:
+            return {"feedback": exc.diag.message_primary or "PostgreSQL rejected the statement.",
+                    "error_code": "sql_execution", "sqlstate": exc.sqlstate or ""}
 
     def analyze(state: State) -> dict:
         report, facts = reports.summarize(state["result"])
@@ -178,7 +193,7 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
 
     def retry_or_end(state: State) -> str:
         retryable = state.get("error_code") in {"sql_execution", "sql_policy", "model_output"}
-        return "draft" if options.repair and retryable and state["mode"] == "model" and state["attempts"] < 2 else END
+        return "draft" if options.repair and retryable and state["mode"] == "model" and state["attempts"] <= options.max_repairs else END
 
     def after_draft(state: State) -> str:
         if state.get("cancelled"):

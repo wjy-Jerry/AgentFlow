@@ -12,6 +12,8 @@ TABLES = {"orders", "customers", "order_items", "products", "inventory"}
     "SELECT customer_id FROM orders WHERE id IN (SELECT order_id FROM order_items)",
     "SELECT region FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE c.id=o.customer_id AND o.id>10)",
     "SELECT CAST(DATE_TRUNC('month', ordered_on) AS DATE) FROM orders",
+    "SELECT COUNT(*) FROM ORDERS",
+    "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY id) FROM orders",
 ])
 def test_supported_read_only_queries(query):
     assert validate(query, "retail", TABLES)
