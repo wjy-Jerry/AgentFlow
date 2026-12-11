@@ -119,8 +119,12 @@ def source_quality(user: User):
 
 @app.get("/api/evaluations")
 def evaluations(user: User):
-    path = Path(__file__).with_name("evaluation_summary.json")
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"comparisons": []}
+    comparisons = []
+    for name in ("evaluation_v03.json", "evaluation_summary.json"):
+        path = Path(__file__).with_name(name)
+        if path.is_file():
+            comparisons.extend(json.loads(path.read_text(encoding="utf-8"))["comparisons"])
+    return {"comparisons": comparisons}
 
 
 @app.get("/api/jobs")

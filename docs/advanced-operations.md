@@ -27,6 +27,13 @@ Only new Model Mode jobs require final SQL review before execution, including mo
 
 ## v0.3 candidate
 
+Create an independent Compose project and environment so it can run alongside the earlier candidate.
+
+```bash
+python scripts/make_env.py --file .env.v03
+docker compose -p agentflow-v03 --env-file .env.v03 up --build -d --wait
+```
+
 Model Mode uses a plain SQL draft for standard chat profiles and keeps the specialist completion endpoint for SQLCoder. JSON Schema remains available for the experimental planning arm. The workflow sends names, types, primary keys, foreign keys and relevant business definitions. It runs up to two repairs on policy, model-output or PostgreSQL errors. Each valid revised statement returns to the approval gate. A query timeout or lock timeout ends the run with a bounded failure. PostgreSQL data errors send only a SQLSTATE and a generic diagnostic to the model.
 
 Each application query executes in a read-only transaction with a 3.5-second statement timeout, a 750 ms lock timeout, 4 MB work memory per plan operation, and parallel workers disabled. The generated SQL resolves physical tables against the authenticated source catalog and executes with a PostgreSQL catalog search path. The application returns up to 250 rows and 256 KB of serialized row data. For bundled sources, a database administrator applies the 64 MB temporary-file limit in `db/upgrade_warehouse.sql` or during fresh bootstrap. For registered external sources, configure a separate login per tenant and grant SELECT only on its authorized relations. Configure the server-side temporary-file limit for each dedicated login.

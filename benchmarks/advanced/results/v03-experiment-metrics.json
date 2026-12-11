@@ -1,0 +1,791 @@
+{
+  "dataset_revision": "5b256b5a9c17478f06ed6912612e9a14d17065c8",
+  "baseline_commit": "33c740eac892574f5b2d33fc580a92a4bef5f09e",
+  "candidate_implementation_commit": "d78072dfe64e172f7cd140472e87a4b8ff0025ed",
+  "source_runtime": {
+    "server": "17.12",
+    "read_only": "on",
+    "statement_timeout": "3500ms",
+    "lock_timeout": "750ms",
+    "work_mem": "4MB",
+    "temp_file_limit": "64MB",
+    "parallel_query_workers": "0",
+    "other_domain_results_selectable": false
+  },
+  "model_api_smoke": {
+    "matched": true,
+    "verified": true,
+    "approval_count": 1,
+    "model_calls": 1,
+    "reported_tokens": 683,
+    "returned": [
+      [
+        12
+      ]
+    ],
+    "expected": 12
+  },
+  "executed_error_shape_audit": {
+    "frozen-bird-workflow": {
+      "counts": {
+        "same_shape_different_values": 6,
+        "empty_prediction_for_nonempty_reference": 7,
+        "different_projection_width": 3,
+        "different_row_count": 1
+      },
+      "case_flags": [
+        {
+          "id": 5,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 6,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 7,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 17,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 33,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 39,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 151,
+          "flag": "different_projection_width"
+        },
+        {
+          "id": 153,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 154,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 157,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 242,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 254,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 263,
+          "flag": "different_projection_width"
+        },
+        {
+          "id": 272,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 273,
+          "flag": "different_row_count"
+        },
+        {
+          "id": 280,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 289,
+          "flag": "different_projection_width"
+        }
+      ]
+    },
+    "frozen-bird_holdout-workflow": {
+      "counts": {
+        "empty_prediction_for_nonempty_reference": 1,
+        "same_shape_different_values": 4,
+        "different_row_count": 1,
+        "different_projection_width": 2
+      },
+      "case_flags": [
+        {
+          "id": 88,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 126,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 184,
+          "flag": "different_row_count"
+        },
+        {
+          "id": 298,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 362,
+          "flag": "different_projection_width"
+        },
+        {
+          "id": 381,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 477,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 497,
+          "flag": "different_projection_width"
+        }
+      ]
+    },
+    "frozen-bird_holdout-direct_sql": {
+      "counts": {
+        "same_shape_different_values": 3,
+        "empty_prediction_for_nonempty_reference": 1,
+        "different_projection_width": 1
+      },
+      "case_flags": [
+        {
+          "id": 122,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 126,
+          "flag": "same_shape_different_values"
+        },
+        {
+          "id": 217,
+          "flag": "empty_prediction_for_nonempty_reference"
+        },
+        {
+          "id": 477,
+          "flag": "different_projection_width"
+        },
+        {
+          "id": 497,
+          "flag": "same_shape_different_values"
+        }
+      ]
+    }
+  },
+  "model_weight_sha256": {
+    "qwen-coder7-vulkan": [
+      "89f120544682078148c5a86117de9af3a65c339111262f2d3ff01d80d48b14be",
+      "0183b3c850cfa96c31082c3af0123115300d3f62798c4448fa8f57bd0eac05e0"
+    ],
+    "qwen3-4b-instruct-2507": [
+      "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597"
+    ],
+    "qwen3.5-9b": [
+      "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+    ]
+  },
+  "arms": {
+    "baseline-workflow": {
+      "suite": "historical PostgreSQL",
+      "expected_n": 30,
+      "complete": true,
+      "n": 30,
+      "ex_or_result_correct": 0,
+      "execution_success": 1,
+      "end_to_end_success": 0,
+      "schema_recall": 0.8778,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 6,
+      "tokens_reported": 28997,
+      "calls": 39,
+      "calls_with_token_usage": 39,
+      "mean_calls": 1.3,
+      "p50_s": 6.441,
+      "p95_s": 18.25,
+      "reference_errors": 0,
+      "outcomes": {
+        "sql_execution": 2,
+        "clarification": 23,
+        "sql_policy": 4,
+        "executed_wrong_result": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.11351
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "out_of_catalog_relation": 4,
+        "reference_relation_missing_from_initial_context": 8,
+        "aggregate_functions_differ": 1,
+        "business_result_differs": 1,
+        "projection_or_sort_shape_differs": 1
+      },
+      "sha256_original_run": "b320460ba5477a74144900d76344dd3ad4eb82e149173afbfa6979ff8410830e"
+    },
+    "baseline-direct": {
+      "suite": "historical PostgreSQL",
+      "expected_n": 30,
+      "complete": true,
+      "n": 30,
+      "ex_or_result_correct": 0,
+      "execution_success": 0,
+      "end_to_end_success": 0,
+      "schema_recall": 1.0,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 18603,
+      "calls": 30,
+      "calls_with_token_usage": 30,
+      "mean_calls": 1,
+      "p50_s": 6.236,
+      "p95_s": 22.541,
+      "reference_errors": 0,
+      "outcomes": {
+        "clarification": 29,
+        "unknown_or_ambiguous_identifier": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.11351
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {},
+      "sha256_original_run": "09e5f849dc652731b392025ebf88694e88ebe3e0308c68d2804b470f1c3bf921"
+    },
+    "frozen-dev-qwen3": {
+      "suite": "development",
+      "expected_n": 6,
+      "complete": true,
+      "n": 6,
+      "ex_or_result_correct": 3,
+      "execution_success": 4,
+      "end_to_end_success": 3,
+      "schema_recall": 1.0,
+      "repair_execution_success": 4,
+      "repair_semantic_success": 3,
+      "repair_attempted": 6,
+      "tokens_reported": 14117,
+      "calls": 14,
+      "calls_with_token_usage": 14,
+      "mean_calls": 2.333,
+      "p50_s": 14.694,
+      "p95_s": 47.116,
+      "reference_errors": 0,
+      "outcomes": {
+        "executed_wrong_result": 1,
+        "correct": 3,
+        "unknown_or_ambiguous_identifier": 1,
+        "model_output": 1
+      },
+      "model": "qwen3-4b-instruct-2507",
+      "ex_wilson_95": [
+        0.18762,
+        0.81238
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {},
+      "sha256_original_run": "f4b776feb7845e7fca8c7d80d39fe7429056f27fa121d8b419e47db70e96f436"
+    },
+    "frozen-dev-qwen7": {
+      "suite": "development",
+      "expected_n": 6,
+      "complete": true,
+      "n": 6,
+      "ex_or_result_correct": 3,
+      "execution_success": 4,
+      "end_to_end_success": 3,
+      "schema_recall": 1.0,
+      "repair_execution_success": 2,
+      "repair_semantic_success": 2,
+      "repair_attempted": 2,
+      "tokens_reported": 5933,
+      "calls": 8,
+      "calls_with_token_usage": 8,
+      "mean_calls": 1.333,
+      "p50_s": 1.778,
+      "p95_s": 17.863,
+      "reference_errors": 0,
+      "outcomes": {
+        "clarification": 2,
+        "executed_wrong_result": 1,
+        "correct": 3
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0.18762,
+        0.81238
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {},
+      "sha256_original_run": "a857498d19f07e02d1d4acdeab2c19cb9406a75c985ab16e9e2130f8cd554c5e"
+    },
+    "frozen-bird-workflow": {
+      "suite": "historical PostgreSQL",
+      "expected_n": 30,
+      "complete": true,
+      "n": 30,
+      "ex_or_result_correct": 0,
+      "execution_success": 17,
+      "end_to_end_success": 0,
+      "schema_recall": 0.9389,
+      "repair_execution_success": 9,
+      "repair_semantic_success": 0,
+      "repair_attempted": 22,
+      "tokens_reported": 64599,
+      "calls": 69,
+      "calls_with_token_usage": 69,
+      "mean_calls": 2.3,
+      "p50_s": 10.329,
+      "p95_s": 34.921,
+      "reference_errors": 0,
+      "outcomes": {
+        "executed_wrong_result": 17,
+        "unknown_or_ambiguous_identifier": 7,
+        "model_output": 3,
+        "syntax_function_or_type": 1,
+        "sql_policy": 2
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.11351
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "business_result_differs": 17,
+        "different_physical_tables": 16,
+        "identifier_resolution": 13,
+        "join_structure_differs": 8,
+        "projection_or_sort_shape_differs": 11,
+        "aggregate_functions_differ": 6,
+        "out_of_catalog_relation": 7,
+        "dialect_or_type": 3,
+        "syntax_or_function_policy": 2,
+        "reference_relation_missing_from_initial_context": 4
+      },
+      "sha256_original_run": "58bc2336a2aa652db46876d9e80ccaf3757caf96ac9a8c3ec3aef98b6727d2f6"
+    },
+    "frozen-bird_holdout-workflow": {
+      "suite": "database-disjoint holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 0,
+      "execution_success": 8,
+      "end_to_end_success": 0,
+      "schema_recall": 0.9688,
+      "repair_execution_success": 4,
+      "repair_semantic_success": 0,
+      "repair_attempted": 12,
+      "tokens_reported": 43506,
+      "calls": 36,
+      "calls_with_token_usage": 36,
+      "mean_calls": 2.25,
+      "p50_s": 16.3,
+      "p95_s": 28.062,
+      "reference_errors": 0,
+      "outcomes": {
+        "executed_wrong_result": 8,
+        "unknown_or_ambiguous_identifier": 6,
+        "sql_policy": 1,
+        "syntax_function_or_type": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.19361
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "aggregate_functions_differ": 6,
+        "business_result_differs": 8,
+        "identifier_resolution": 10,
+        "join_structure_differs": 6,
+        "syntax_or_function_policy": 2,
+        "different_physical_tables": 6,
+        "projection_or_sort_shape_differs": 3,
+        "reference_relation_missing_from_initial_context": 1,
+        "dialect_or_type": 1,
+        "group_or_window": 1
+      },
+      "sha256_original_run": "83759cec77f618548c5c61adafd4ccb22aac6399d33356de928fdf224db40843"
+    },
+    "frozen-bird_holdout-direct_sql": {
+      "suite": "database-disjoint holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 0,
+      "execution_success": 5,
+      "end_to_end_success": 0,
+      "schema_recall": 1.0,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 15802,
+      "calls": 16,
+      "calls_with_token_usage": 16,
+      "mean_calls": 1,
+      "p50_s": 2.497,
+      "p95_s": 19.816,
+      "reference_errors": 0,
+      "outcomes": {
+        "incomplete_response": 1,
+        "output_truncated": 2,
+        "executed_wrong_result": 5,
+        "unknown_or_ambiguous_identifier": 7,
+        "PolicyError": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.19361
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "aggregate_functions_differ": 4,
+        "business_result_differs": 5,
+        "different_physical_tables": 4,
+        "join_structure_differs": 3,
+        "projection_or_sort_shape_differs": 2
+      },
+      "sha256_original_run": "79e78fe4cb25c51d7d4853921bf5104c881b6f2d219f4a68bf77524d89e7f5f8"
+    },
+    "frozen-bird_holdout-without_repair": {
+      "suite": "database-disjoint holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 0,
+      "execution_success": 4,
+      "end_to_end_success": 0,
+      "schema_recall": 0.9688,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 15684,
+      "calls": 16,
+      "calls_with_token_usage": 16,
+      "mean_calls": 1,
+      "p50_s": 4.471,
+      "p95_s": 14.293,
+      "reference_errors": 0,
+      "outcomes": {
+        "unknown_or_ambiguous_identifier": 9,
+        "executed_wrong_result": 4,
+        "sql_policy": 1,
+        "model_output": 1,
+        "aggregation_or_window": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.19361
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "identifier_resolution": 9,
+        "business_result_differs": 4,
+        "join_structure_differs": 4,
+        "syntax_or_function_policy": 1,
+        "aggregate_functions_differ": 3,
+        "different_physical_tables": 3,
+        "reference_relation_missing_from_initial_context": 1,
+        "group_or_window": 1,
+        "projection_or_sort_shape_differs": 1
+      },
+      "sha256_original_run": "aa99e0382c88606133c684224f4a59db564e45e321b2ba2427ad61777e95df5c"
+    },
+    "frozen-bird_holdout-without_linking": {
+      "suite": "database-disjoint holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 0,
+      "execution_success": 8,
+      "end_to_end_success": 0,
+      "schema_recall": 1.0,
+      "repair_execution_success": 2,
+      "repair_semantic_success": 0,
+      "repair_attempted": 10,
+      "tokens_reported": 47040,
+      "calls": 34,
+      "calls_with_token_usage": 34,
+      "mean_calls": 2.125,
+      "p50_s": 18.44,
+      "p95_s": 42.18,
+      "reference_errors": 0,
+      "outcomes": {
+        "executed_wrong_result": 8,
+        "sql_policy": 2,
+        "unknown_or_ambiguous_identifier": 5,
+        "model_output": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.19361
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "aggregate_functions_differ": 3,
+        "business_result_differs": 8,
+        "syntax_or_function_policy": 3,
+        "identifier_resolution": 8,
+        "different_physical_tables": 2,
+        "join_structure_differs": 2,
+        "out_of_catalog_relation": 4,
+        "group_or_window": 1,
+        "projection_or_sort_shape_differs": 1
+      },
+      "sha256_original_run": "c4f28b1d0ec6385829d874cc865e3027553eaabb261bf8d8cb0a6fe7ac0d7b00"
+    },
+    "frozen-bird_holdout-with_plan": {
+      "suite": "database-disjoint holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 0,
+      "execution_success": 7,
+      "end_to_end_success": 0,
+      "schema_recall": 0.9688,
+      "repair_execution_success": 2,
+      "repair_semantic_success": 0,
+      "repair_attempted": 11,
+      "tokens_reported": 59056,
+      "calls": 54,
+      "calls_with_token_usage": 54,
+      "mean_calls": 3.375,
+      "p50_s": 17.362,
+      "p95_s": 37.973,
+      "reference_errors": 0,
+      "outcomes": {
+        "executed_wrong_result": 7,
+        "unknown_or_ambiguous_identifier": 6,
+        "sql_policy": 2,
+        "model_output": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.19361
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "business_result_differs": 7,
+        "identifier_resolution": 10,
+        "join_structure_differs": 5,
+        "out_of_catalog_relation": 3,
+        "projection_or_sort_shape_differs": 3,
+        "syntax_or_function_policy": 1,
+        "aggregate_functions_differ": 1,
+        "different_physical_tables": 4,
+        "reference_relation_missing_from_initial_context": 1
+      },
+      "sha256_original_run": "7b5c5243514ecb2044cbe4bbfb75c859b9802414e1adcc2fdfa924697f70e5e2"
+    },
+    "frozen-enterprise-workflow": {
+      "suite": "enterprise",
+      "expected_n": 12,
+      "complete": true,
+      "n": 12,
+      "ex_or_result_correct": 0,
+      "execution_success": 8,
+      "end_to_end_success": 0,
+      "schema_recall": 1.0,
+      "repair_execution_success": 3,
+      "repair_semantic_success": 0,
+      "repair_attempted": 7,
+      "tokens_reported": 22879,
+      "calls": 23,
+      "calls_with_token_usage": 23,
+      "mean_calls": 1.917,
+      "p50_s": 7.965,
+      "p95_s": 40.995,
+      "reference_errors": 0,
+      "outcomes": {
+        "model_output": 1,
+        "executed_wrong_result": 8,
+        "unknown_or_ambiguous_identifier": 2,
+        "syntax_function_or_type": 1
+      },
+      "model": "qwen-coder7-vulkan",
+      "ex_wilson_95": [
+        0,
+        0.24249
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {},
+      "sha256_original_run": "423cc486e0cfda221b7a048e5ce1fd1d23b96262b81a8a56398b8f9250466e4d"
+    },
+    "supplemental-dev-qwen35": {
+      "suite": "supplemental development",
+      "expected_n": 6,
+      "complete": true,
+      "n": 6,
+      "ex_or_result_correct": 6,
+      "execution_success": 6,
+      "end_to_end_success": 6,
+      "schema_recall": 1.0,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 3929,
+      "calls": 6,
+      "calls_with_token_usage": 6,
+      "mean_calls": 1,
+      "p50_s": 10.638,
+      "p95_s": 15.456,
+      "reference_errors": 0,
+      "outcomes": {
+        "correct": 6
+      },
+      "model": "qwen3.5-9b",
+      "ex_wilson_95": [
+        0.60967,
+        1
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {},
+      "sha256_original_run": "02de403042a8a242b00accbebb8a043a676de3fbf761c597f6864da353e320af"
+    },
+    "supplemental-bird_holdout-workflow": {
+      "suite": "supplemental holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 1,
+      "execution_success": 11,
+      "end_to_end_success": 1,
+      "schema_recall": 0.9688,
+      "repair_execution_success": 1,
+      "repair_semantic_success": 0,
+      "repair_attempted": 6,
+      "tokens_reported": 32860,
+      "calls": 28,
+      "calls_with_token_usage": 27,
+      "mean_calls": 1.75,
+      "p50_s": 18.685,
+      "p95_s": 128.741,
+      "reference_errors": 0,
+      "outcomes": {
+        "correct": 1,
+        "syntax_function_or_type": 2,
+        "executed_wrong_result": 10,
+        "model_output": 1,
+        "unknown_or_ambiguous_identifier": 1,
+        "sql_execution": 1
+      },
+      "model": "qwen3.5-9b",
+      "ex_wilson_95": [
+        0.01112,
+        0.28329
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "dialect_or_type": 2,
+        "business_result_differs": 10,
+        "different_physical_tables": 5,
+        "join_structure_differs": 7,
+        "identifier_resolution": 2,
+        "reference_relation_missing_from_initial_context": 1,
+        "aggregate_functions_differ": 1
+      },
+      "sha256_original_run": "a89e960f2f93b3c56c1d06c1c4529cdc673248f375596263ef627fdbc00e17d3"
+    },
+    "supplemental-bird_holdout-direct_sql": {
+      "suite": "supplemental holdout",
+      "expected_n": 16,
+      "complete": true,
+      "n": 16,
+      "ex_or_result_correct": 1,
+      "execution_success": 10,
+      "end_to_end_success": 1,
+      "schema_recall": 1.0,
+      "repair_execution_success": 0,
+      "repair_semantic_success": 0,
+      "repair_attempted": 0,
+      "tokens_reported": 15586,
+      "calls": 16,
+      "calls_with_token_usage": 16,
+      "mean_calls": 1,
+      "p50_s": 7.064,
+      "p95_s": 31.589,
+      "reference_errors": 0,
+      "outcomes": {
+        "executed_wrong_result": 9,
+        "unknown_or_ambiguous_identifier": 3,
+        "PolicyError": 1,
+        "correct": 1,
+        "syntax_function_or_type": 2
+      },
+      "model": "qwen3.5-9b",
+      "ex_wilson_95": [
+        0.01112,
+        0.28329
+      ],
+      "empty_reference_matches": 0,
+      "diagnostic_flags": {
+        "aggregate_functions_differ": 3,
+        "business_result_differs": 9,
+        "join_structure_differs": 5,
+        "different_physical_tables": 2,
+        "projection_or_sort_shape_differs": 1
+      },
+      "sha256_original_run": "27e8cb92591f1f1f8e034a9f7d9e467055995479b115412946befb4b992ec1ef"
+    }
+  },
+  "paired": {
+    "baseline-workflow": {
+      "n": 30,
+      "workflow_only": 0,
+      "comparison_only": 0,
+      "mcnemar_exact_p": 1.0
+    },
+    "frozen-bird_holdout-direct_sql": {
+      "n": 16,
+      "workflow_only": 0,
+      "comparison_only": 0,
+      "mcnemar_exact_p": 1.0
+    },
+    "frozen-bird_holdout-without_repair": {
+      "n": 16,
+      "workflow_only": 0,
+      "comparison_only": 0,
+      "mcnemar_exact_p": 1.0
+    },
+    "frozen-bird_holdout-without_linking": {
+      "n": 16,
+      "workflow_only": 0,
+      "comparison_only": 0,
+      "mcnemar_exact_p": 1.0
+    },
+    "frozen-bird_holdout-with_plan": {
+      "n": 16,
+      "workflow_only": 0,
+      "comparison_only": 0,
+      "mcnemar_exact_p": 1.0
+    },
+    "supplemental-bird_holdout-direct_sql": {
+      "n": 16,
+      "workflow_only": 1,
+      "comparison_only": 1,
+      "mcnemar_exact_p": 1.0
+    },
+    "workflow_qwen35_vs_qwen7": {
+      "n": 16,
+      "workflow_only": 1,
+      "comparison_only": 0,
+      "mcnemar_exact_p": 1.0
+    }
+  }
+}

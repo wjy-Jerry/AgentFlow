@@ -1,6 +1,6 @@
 name: agentflow
 x-app: &app
-  image: agentflow/local:0.2.0
+  image: agentflow/local:0.3.0-rc.1
   build: .
   environment: &app-env
     AF_STATE_DSN: ${AF_STATE_DSN:?}
