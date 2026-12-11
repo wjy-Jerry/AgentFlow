@@ -37,6 +37,7 @@ COMPLEX = re.compile(
     r"\b(retention|cohort|conversion|funnel|percent|ratio|running|cumulative|rank|previous|monthly|share|at least|each|per|compared|versus|only|never|without|except|among|difference|growth|average|top|weighted|distinct)\b|同比|环比|留存|漏斗|排名|占比|平均",
     re.IGNORECASE,
 )
+ROW_COUNT_REQUEST = re.compile(r"\bhow many (?:rows|records)\b|\bcount (?:the )?(?:rows|records)\b", re.IGNORECASE)
 BASE = (
     "Translate the final question to one PostgreSQL SELECT or WITH query. Return SQL only. "
     "Use the listed column names, types and keys, copy literal values exactly, "
@@ -90,6 +91,13 @@ def specialist_prompt(question, metadata, evidence=""):
 
 def draft(model, question, metadata, intent=None, *, evidence="", feedback="", previous_sql="",
           allow_clarification=True, cancelled=None):
+    if allow_clarification and ROW_COUNT_REQUEST.search(question):
+        named_tables = [
+            table["name"] for table in metadata["tables"]
+            if re.search(r"(?<!\w)" + re.escape(table["name"]) + r"(?!\w)", question, re.IGNORECASE)
+        ]
+        if len(named_tables) == 1:
+            allow_clarification = False
     stage = "repair" if feedback else "draft"
     if model.protocol == "sqlcoder":
         if feedback:

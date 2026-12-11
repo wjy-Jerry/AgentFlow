@@ -172,6 +172,9 @@ def build(source: Source, checkpointer, registered_schemas: set[str], *,
             return {"feedback": str(exc), "error_code": "sql_policy"}
         except (psycopg.errors.QueryCanceled, psycopg.errors.LockNotAvailable):
             return {"feedback": "The PostgreSQL execution or lock time limit was reached.", "error_code": "query_timeout"}
+        except psycopg.errors.ConfigurationLimitExceeded as exc:
+            return {"feedback": "The PostgreSQL query resource limit was reached.", "error_code": "query_resource_limit",
+                    "sqlstate": exc.sqlstate or ""}
         except psycopg.DataError as exc:
             return {"feedback": "Check casts, input types and arithmetic; PostgreSQL rejected a data operation.",
                     "error_code": "sql_execution", "sqlstate": exc.sqlstate or ""}

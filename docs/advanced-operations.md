@@ -24,3 +24,24 @@ For the original bundled warehouses, the image migration adds job profile and tr
 Set `OTEL_EXPORTER_OTLP_ENDPOINT` to an OTLP/HTTP collector or use `AF_TRACE_CONSOLE=1` to inspect local spans. Application traces carry correlation through PostgreSQL job admission into Celery and LangGraph node/model spans. The tracing code emits timing, token and error-class attributes. Query text, bound data, prompt bodies and credentials are omitted from trace attributes. Use the browser's Diagnostics pane for tenant-authorized SQL history.
 
 Only new Model Mode jobs require final SQL review before execution, including model-generated repairs. Candidate selection ranks EX-free structural signals before SQL review. Cancellation closes the streaming upstream HTTP request when the worker sees the durable cancellation state. Whether the underlying inference engine stops work after disconnect depends on that service. SSE provides transport replay through a durable database cursor.
+
+## v0.3 candidate
+
+Model Mode uses a plain SQL draft for standard chat profiles and keeps the specialist completion endpoint for SQLCoder. JSON Schema remains available for the experimental planning arm. The workflow sends names, types, primary keys, foreign keys and relevant business definitions. It runs up to two repairs on policy, model-output or PostgreSQL errors. Each valid revised statement returns to the approval gate. A query timeout or lock timeout ends the run with a bounded failure. PostgreSQL data errors send only a SQLSTATE and a generic diagnostic to the model.
+
+Each application query executes in a read-only transaction with a 3.5-second statement timeout, a 750 ms lock timeout, 4 MB work memory per plan operation, and parallel workers disabled. The generated SQL resolves physical tables against the authenticated source catalog and executes with a PostgreSQL catalog search path. The application returns up to 250 rows and 256 KB of serialized row data. For bundled sources, a database administrator applies the 64 MB temporary-file limit in `db/upgrade_warehouse.sql` or during fresh bootstrap. For registered external sources, configure a separate login per tenant and grant SELECT only on its authorized relations. Configure the server-side temporary-file limit for each dedicated login.
+
+The result chart uses a categorical dimension when its displayed labels are unique. Queries with ambiguous labels remain available as tables. An empty result and a result capped before its first row appear as distinct report states.
+
+The supplemental model evaluation used Qwen3.5-9B Q4_K_M with llama.cpp b13023. Run the local model with a 4096 context, one slot and reasoning disabled. Set the path to the exact GGUF identified by the checksum in the candidate evidence.
+
+```bash
+llama-server -m /path/to/Qwen3.5-9B-Q4_K_M.gguf --alias qwen3.5-9b \
+  --jinja --reasoning off -c 4096 -np 1 --host 127.0.0.1 --port 58114
+```
+
+An example standalone profile follows. Point the URL to an address reachable from the Worker in a container deployment.
+
+```json
+{"qwen35":{"url":"http://127.0.0.1:58114/v1","name":"qwen3.5-9b","json_schema":true,"max_tokens":640}}
+```

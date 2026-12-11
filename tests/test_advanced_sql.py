@@ -99,3 +99,17 @@ def test_invalid_columns_trigger_two_repairs_and_each_query_requires_approval(mo
     assert final["verified"] and final["result"]["rows"] == [[7]]
     assert len(repair_prompts) == 2
     assert all("SQLSTATE 42703" in prompt for prompt in repair_prompts)
+
+
+def test_explicit_row_count_for_existing_relation_uses_sql_prompt(monkeypatch):
+    model = providers.Model("http://localhost", "fixture")
+    metadata = {"tables": [{"name": "shipments", "columns": [{"name": "id", "type": "integer"}]}],
+                "relationships": [], "metrics": {}}
+
+    def chat(model, system, prompt, **kwargs):
+        assert "CLARIFY" not in system
+        return "SELECT COUNT(*) FROM shipments", {}
+
+    monkeypatch.setattr(providers, "chat", chat)
+    draft, _, _ = sqlagent.draft(model, "How many records are in shipments?", metadata)
+    assert draft.candidates == ["SELECT COUNT(*) FROM shipments"]

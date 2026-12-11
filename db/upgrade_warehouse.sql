@@ -1,4 +1,4 @@
--- Run as the warehouse owner for the two bundled synthetic schemas.
+-- Run as a database administrator for the two bundled synthetic schemas.
 BEGIN;
 SET LOCAL search_path = retail;
 \ir 003_analytics.sql
